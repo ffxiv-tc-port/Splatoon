@@ -35,6 +35,9 @@ internal partial class CGui
     private Dictionary<WindowBasePosition, string> AttentionX;
     private Dictionary<WindowBasePosition, string> AttentionY;
     private string AttentionNamesLanguage;
+    // 以字級縮放：Dalamud 出廠字級 16px 為基準；GetFontSize() 已含 GlobalScale，不再相乘。
+    private static float FontScaledWidth(float px) => px * ImGui.GetFontSize() / 16f;
+
     private void EnsureAttentionNames()
     {
         if(AttentionX != null && AttentionNamesLanguage == Localization.CurrentLanguage) return;
@@ -106,7 +109,7 @@ internal partial class CGui
                 ImGui.Separator();
                 ImGuiUtils.SizedText("Drawing distance:".Loc(), WidthLayout);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(100f);
+                ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragFloat("##maxdistance", ref p.Config.maxdistance, 0.25f, 10f, 200f);
                 ImGuiComponents.HelpMarker("Only try to draw objects that are not further away from you than this value".Loc());
 
@@ -116,7 +119,7 @@ internal partial class CGui
                 }
                 ImGuiComponents.HelpMarker("Configure screen zones where Splatoon will draw its elements".Loc());
                 ImGui.Checkbox($"Draw Splatoon's element under other plugins elements and windows".Loc(), ref P.Config.SplatoonLowerZ);
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
                 if(ImGui.SliderFloat("Overlay text scale".Loc(), ref P.Config.OverlayFontScale, 0.5f, 3f, "%.2f"))
                 {
                     P.Config.OverlayFontScale = P.Config.OverlayFontScale.ValidateRange(0.5f, 3f);
@@ -130,11 +133,11 @@ internal partial class CGui
             .TextWrapped("Attention color is used to highlight the most important and most critical elements, requiring immediate resolution. Typically it can only be used by scripts.".Loc())
             .Widget(() =>
             {
-                ImGui.SetNextItemWidth(200f);
+                ImGui.SetNextItemWidth(FontScaledWidth(200f));
                 ImGuiEx.EnumCombo("Attention Color Type".Loc(), ref P.Config.AttentionColorType, names: LocEnum.Names<AttentionColorType>());
                 if(P.Config.AttentionColorType.EqualsAny(AttentionColorType.Rainbow, AttentionColorType.Gradient))
                 {
-                    ImGui.SetNextItemWidth(200f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(200f));
                     ImGui.InputFloat("Color switching cycle, seconds".Loc(), ref P.Config.AttentionColorCycle);
                 }
                 if(P.Config.AttentionColorType.EqualsAny(AttentionColorType.Gradient, AttentionColorType.Fixed))
@@ -158,7 +161,7 @@ internal partial class CGui
                 if(ShowAttentionWindow)
                 {
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(100f));
                     ImGuiEx.SliderInt("Num rows".Loc(), ref DemoRows, 1, 8);
                     S.AttentionOverlayWindow.Title = "Attention window".Loc();
                     // 預覽是靠「持續每幀把列排進佇列」達成的,和腳本走的是同一條路徑 ——
@@ -167,18 +170,18 @@ internal partial class CGui
                 }
                 ImGuiEx.Text("Window screen position:".Loc());
                 ImGui.Indent();
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
                 ImGuiEx.EnumCombo("##attentionY", ref P.Config.AttentionBasePositionY, AttentionY);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
                 ImGuiEx.EnumCombo("##attentionX", ref P.Config.AttentionBasePositionX, AttentionX);
-                ImGui.SetNextItemWidth(140f);
+                ImGui.SetNextItemWidth(FontScaledWidth(140f));
                 ImGui.DragFloat("Offset X".Loc(), ref P.Config.AttentionBaseOffset.X);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(140f);
+                ImGui.SetNextItemWidth(FontScaledWidth(140f));
                 ImGui.DragFloat("Offset Y".Loc(), ref P.Config.AttentionBaseOffset.Y);
                 ImGui.Unindent();
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
                 ImGui.DragFloat("Font size".Loc(), ref P.Config.AttentionFontSize, 0.02f, 0.1f, 10f);
                 ImGui.SameLine();
                 if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Check, "Apply".Loc()))
@@ -208,7 +211,7 @@ internal partial class CGui
 
                 ImGuiUtils.SizedText("Alpha Blend Mode:".Loc(), WidthLayout);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(100f);
+                ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGuiUtils.EnumCombo("##alphablendmode", ref p.Config.AlphaBlendMode, AlphaBlendModes.Names, AlphaBlendModes.Tooltips);
                 if(ImGui.IsItemHovered())
                 {
@@ -229,17 +232,17 @@ internal partial class CGui
                     ImGui.Indent();
                     ImGuiUtils.SizedText("Minimum Fill Alpha:".Loc(), CGui.WidthElement);
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(200f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(200f));
                     ImGui.SliderInt("##minfillalpha", ref P.Config.ElementMinFillAlpha, 0, P.Config.ElementMaxFillAlpha);
 
                     ImGuiUtils.SizedText("Maximum Fill Alpha:".Loc(), CGui.WidthElement);
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(200f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(200f));
                     ImGui.SliderInt("##maxfillalpha", ref P.Config.ElementMaxFillAlpha, P.Config.ElementMinFillAlpha, 255);
 
                     ImGuiUtils.SizedText("Maximum Alpha:".Loc(), CGui.WidthElement);
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(200f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(200f));
                     ImGui.SliderInt("##maxalpha", ref P.Config.MaxAlpha, P.Config.ElementMaxFillAlpha, 255);
                     ImGuiComponents.HelpMarker("The maximum alpha used for drawing.\nThis will only take effect for strokes or if using Alpha Blend Mode 'Add'. ".Loc());
                     // If min == max, users can break ints out of min and max values in the UI. Clamp to sane values for safety.
@@ -292,7 +295,7 @@ internal partial class CGui
 
                 ImGuiUtils.SizedText("Circle smoothness:".Loc(), WidthLayout);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(100f);
+                ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragInt("##circlesmoothness", ref p.Config.segments, 0.1f, 10, 150);
                 ImGuiComponents.HelpMarker("Higher - smoother circle, higher cpu usage".Loc());
 
@@ -301,7 +304,7 @@ internal partial class CGui
 
                 ImGuiUtils.SizedText("Line segments:".Loc(), WidthLayout);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(100f);
+                ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragInt("##linesegments", ref p.Config.lineSegments, 0.1f, 10, 50);
                 p.Config.lineSegments.ValidateRange(10, 100);
                 ImGuiComponents.HelpMarker("Increase this if your lines stop drawing too far from the screen edges or if line disappears when you are zoomed in and near it's edge. Increasing this setting hurts performance EXTRAORDINARILY.".Loc());
@@ -336,25 +339,25 @@ internal partial class CGui
 
                 ImGuiComponents.HelpMarker("Fill rectangles with stroke instead of full color. This will remove clipping issues, but may feel more disturbing.".Loc());
 
-                ImGui.SetNextItemWidth(60f);
+                ImGui.SetNextItemWidth(FontScaledWidth(60f));
                 ImGui.DragFloat("Minimal rectangle fill line interval".Loc(), ref p.Config.AltRectStep, 0.001f, 0, float.MaxValue);
                 ImGui.SameLine();
                 ImGui.Checkbox($"{Loc("Always force this value")}##1", ref P.Config.AltRectStepOverride);
 
-                ImGui.SetNextItemWidth(60f);
+                ImGui.SetNextItemWidth(FontScaledWidth(60f));
                 ImGui.DragFloat("Minimal rectangle fill line thickness".Loc(), ref p.Config.AltRectMinLineThickness, 0.001f, 0.01f, float.MaxValue);
                 ImGuiComponents.HelpMarker("Problems with performance while rectangles are visible? Increase this value.".Loc());
                 ImGui.SameLine();
                 ImGui.Checkbox($"{Loc("Always force this value")}##2", ref P.Config.AltRectForceMinLineThickness);
                 ImGui.Checkbox("Additionally highlight rectangle outline".Loc(), ref p.Config.AltRectHighlightOutline);
 
-                ImGui.SetNextItemWidth(60f);
+                ImGui.SetNextItemWidth(FontScaledWidth(60f));
                 ImGui.DragFloat("Minimal donut fill line interval".Loc(), ref p.Config.AltDonutStep, 0.001f, 0.01f, float.MaxValue);
                 ImGuiComponents.HelpMarker("Problems with performance while rectangles are visible? Increase this value.".Loc());
                 ImGui.SameLine();
                 ImGui.Checkbox("Always force this value".Loc() + "##3", ref P.Config.AltDonutStepOverride);
 
-                ImGui.SetNextItemWidth(60f);
+                ImGui.SetNextItemWidth(FontScaledWidth(60f));
                 ImGui.DragInt("Minimal cone fill line interval".Loc(), ref p.Config.AltConeStep, 0.1f, 1, int.MaxValue);
                 ImGui.SameLine();
                 ImGui.Checkbox("Always force this value".Loc() + "##4", ref P.Config.AltConeStepOverride);
