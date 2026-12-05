@@ -358,7 +358,7 @@ internal partial class CGui
                 if(ImGui.BeginPopup("GroupPopup"))
                 {
                     ImGuiEx.Text($"[{g}]");
-                    ImGui.SetNextItemWidth(200f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(200f));
                     var result = ImGui.InputTextWithHint("##GroupRename", "Enter new name...".Loc(), ref PopupRename, 100, ImGuiInputTextFlags.EnterReturnsTrue);
                     PopupRename = PopupRename.SanitizeName();
                     ImGui.SameLine();

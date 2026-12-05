@@ -25,7 +25,7 @@ internal partial class CGui
         new NuiBuilder().Section("Logging and Web API", collapsible: false)
             .Widget(() =>
             {
-                ImGuiUtils.SizedText("Use web API".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Use web API".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 if(ImGui.Checkbox("##usewebapi", ref p.Config.UseHttpServer))
                 {
@@ -48,7 +48,7 @@ internal partial class CGui
                 {
                     ImGuiEx.Text("Port: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(100f));
                     ImGui.DragInt("##webapiport", ref p.Config.port, float.Epsilon, 1, 65535);
                     if(ImGui.IsItemHovered())
                     {
@@ -56,14 +56,14 @@ internal partial class CGui
                     }
                     if(p.Config.port < 1 || p.Config.port > 65535) p.Config.port = 47774;
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(100f));
                     if(ImGui.Button("Default".Loc()))
                     {
                         p.Config.port = 47774;
                     }
                 }
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(250f);
+                ImGui.SetNextItemWidth(FontScaledWidth(250f));
                 if(ImGui.Button("Open web API guide".Loc()))
                 {
                     Utils.ProcessStart("https://github.com/PunishXIV/Splatoon#web-api-beta");
@@ -132,7 +132,7 @@ internal partial class CGui
                 {
                     DalamudReflector.SetDtrEntryState(InfoBar.EntryName, state);
                 }
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
                 ImGuiEx.EnumCombo("Priority assignment auto-loading notification".Loc(), ref P.Config.ScriptPriorityNotification, names: LocEnum.Names<PriorityInfoOption>());
                 ImGuiEx.TreeNodeCollapsingHeader("Preferred Role Assignments", () =>
                 {
@@ -142,7 +142,7 @@ internal partial class CGui
                         var pref = P.Config.PreferredPositions.SafeSelect(j);
                         var name = PriorityPopupWindow.ConfiguredNames.SafeSelect(pref) ?? "No preferred position";
                         ImGui.PushID(j.ToString());
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(FontScaledWidth(150f));
                         if(ImGui.BeginCombo("##jselect", name, ImGuiComboFlags.HeightLarge))
                         {
                             foreach(var x in Enum.GetValues<RolePosition>())

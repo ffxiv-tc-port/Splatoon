@@ -98,14 +98,14 @@ internal unsafe partial class CGui : IDisposable
                     ImGui.SetCursorPosX(ImGui.GetContentRegionAvail().X - RightWidth);
                     RightWidth = ImGuiEx.Measure(delegate
                     {
-                        ImGui.SetNextItemWidth(80f);
+                        ImGui.SetNextItemWidth(FontScaledWidth(80f));
                         if(ImGui.BeginCombo("##phaseSelector", $"Phase ??".Loc(p.Phase)))
                         {
                             if(ImGui.Selectable("Phase 1 (doorboss)".Loc())) p.Phase = 1;
                             if(ImGui.Selectable("Phase 2 (post-doorboss)".Loc())) p.Phase = 2;
                             ImGuiEx.Text("Manual phase selection:".Loc());
                             ImGui.SameLine();
-                            ImGui.SetNextItemWidth(30f);
+                            ImGui.SetNextItemWidth(FontScaledWidth(30f));
                             var ph = p.Phase;
                             if(ImGui.DragInt("##mPSel", ref ph, 0.1f, 1, 9))
                             {

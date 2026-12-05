@@ -50,7 +50,7 @@ internal partial class CGui
         ImGui.SameLine();
         var angleDegrees = el.AdditionalRotation.RadiansToDegrees();
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(50f);
+        ImGui.SetNextItemWidth(FontScaledWidth(50f));
         ImGui.DragFloat("##ExtraAngle", ref angleDegrees, 0.1f, 0f, 360f);
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("Hold shift for faster changing;\ndouble-click to enter manually.".Loc());
         if(angleDegrees < 0f || angleDegrees > 360f) angleDegrees = 0f;
@@ -62,12 +62,12 @@ internal partial class CGui
             if(el.FaceMe)
             {
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(100f);
+                ImGui.SetNextItemWidth(FontScaledWidth(100f));
 
 
                 if(ImGui.BeginCombo("Face chara".Loc() + "##", el.faceplayer, ImGuiComboFlags.HeightLarge))
                 {
-                    ImGui.SetNextItemWidth(150f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(150f));
                     ImGui.InputText("##enterManually", ref el.faceplayer);
                     foreach(var option in FaceOptions)
                     {

@@ -107,7 +107,7 @@ internal partial class CGui
                     Settings present in this section affect all available renderes.
                     """.Loc());
                 ImGui.Separator();
-                ImGuiUtils.SizedText("Drawing distance:".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Drawing distance:".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragFloat("##maxdistance", ref p.Config.maxdistance, 0.25f, 10f, 200f);
@@ -199,7 +199,7 @@ internal partial class CGui
                 ImGuiEx.Text($"DirectX11 Render made by SourP. ");
                 S.RenderManager.DrawCommonSettings(RenderEngineKind.DirectX11);
 
-                ImGuiUtils.SizedText("[EXPERIMENTAL] Use VFX Rendering:".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("[EXPERIMENTAL] Use VFX Rendering:".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 ImGui.Checkbox("##usevfxrendering", ref p.Config.UseVfxRendering);
                 ImGuiComponents.HelpMarker("If possible, render elements with in-game omen VFX. Some donut and cone sizes are not supported; these will fall back to DirectX rendering.".Loc());
@@ -209,7 +209,7 @@ internal partial class CGui
                     ImGuiEx.Text(EColor.OrangeBright, "Unavailable in this game version; DirectX rendering is used instead.".Loc());
                 }
 
-                ImGuiUtils.SizedText("Alpha Blend Mode:".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Alpha Blend Mode:".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGuiUtils.EnumCombo("##alphablendmode", ref p.Config.AlphaBlendMode, AlphaBlendModes.Names, AlphaBlendModes.Tooltips);
@@ -293,7 +293,7 @@ internal partial class CGui
                 ImGuiEx.Text($"Default rendering engine. ".Loc());
                 S.RenderManager.DrawCommonSettings(RenderEngineKind.ImGui_Legacy);
 
-                ImGuiUtils.SizedText("Circle smoothness:".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Circle smoothness:".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragInt("##circlesmoothness", ref p.Config.segments, 0.1f, 10, 150);
@@ -302,7 +302,7 @@ internal partial class CGui
                 ImGui.Checkbox("Disable circle fix while enabling drawing circles above your point of view".Loc(), ref P.Config.NoCircleFix);
                 ImGuiComponents.HelpMarker("Do not enable it unless you actually need it. Large circles may be rendered incorrectly under certain camera angle with this option enabled.".Loc());
 
-                ImGuiUtils.SizedText("Line segments:".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Line segments:".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(FontScaledWidth(100f));
                 ImGui.DragInt("##linesegments", ref p.Config.lineSegments, 0.1f, 10, 50);
