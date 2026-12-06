@@ -15,7 +15,8 @@ internal static partial class ScriptingProcessor
 {
     private static ImmutableList<SplatoonScript> ScriptsInternal = [];
     internal static IReadOnlyList<SplatoonScript> Scripts => ScriptsInternal;
-    internal static ConcurrentQueue<(string code, string path)> LoadScriptQueue = new();
+    /// <summary>每一筆自帶 path／isFirst／ignoreCache：編譯執行緒只由第一個呼叫者開，lambda 捕獲的參數不代表後面出佇列的那筆。</summary>
+    internal static ConcurrentQueue<(string code, string path, bool isFirst, bool ignoreCache)> LoadScriptQueue = new();
     /// <summary>
     /// 編譯器執行緒是否正在跑。<b>唯讀</b>；要取得所有權請對
     /// <see cref="ThreadIsRunningFlag"/> 做 <c>Interlocked.CompareExchange</c>，
@@ -375,7 +376,7 @@ internal static partial class ScriptingProcessor
     internal static void CompileAndLoad(string sourceCode, string fpath, bool isFirst, bool ignoreCache = false)
     {
         PluginLog.Debug($"Requested script loading");
-        LoadScriptQueue.Enqueue((sourceCode, fpath));
+        LoadScriptQueue.Enqueue((sourceCode, fpath, isFirst, ignoreCache));
         // 🔴 取得所有權必須是不可分割的一步。原本的「先讀再寫」在兩條背景執行緒同時
         //    進來時會各自開一條編譯器執行緒（成因與後果見 ThreadIsRunning 的註解）。
         //    CompareExchange 回傳的是「換之前的舊值」，所以 == 0 才代表這一次是我搶到的；
@@ -386,6 +387,7 @@ internal static partial class ScriptingProcessor
             PluginLog.Debug($"Beginning new thread");
             new Thread(() =>
             {
+                var openUpdatePopup = isFirst;
                 try
                 {
                     PluginLog.Debug($"Compiler thread started");
@@ -399,21 +401,28 @@ internal static partial class ScriptingProcessor
                     {
                         if(LoadScriptQueue.TryDequeue(out var result))
                         {
+                            openUpdatePopup |= result.isFirst;
+                            // result.path 在覆寫既有腳本時會被改成舊腳本的路徑；失敗清單一律記排進佇列時的路徑。
+                            var queuedPath = result.path;
                             try
                             {
                                 byte[] code = null;
                                 byte[] pdb = null;
+                                string cacheFile = null;
+                                string cacheFilePdb = null;
+                                var fromCache = false;
                                 if(!P.Config.DisableScriptCache)
                                 {
                                     var md5 = MD5.HashData(Encoding.UTF8.GetBytes(result.code)).Select(x => $"{x:X2}").Join("");
-                                    var cacheFile = Path.Combine(scriptCacheDirectory, $"{md5}-{P.loader.splatoonVersion}.bin");
-                                    var cacheFilePdb = Path.Combine(scriptCacheDirectory, $"{md5}-{P.loader.splatoonVersion}.pdb");
+                                    cacheFile = Path.Combine(scriptCacheDirectory, $"{md5}-{P.loader.splatoonVersion}.bin");
+                                    cacheFilePdb = Path.Combine(scriptCacheDirectory, $"{md5}-{P.loader.splatoonVersion}.pdb");
                                     PluginLog.Debug($"Cache path: {cacheFile}, {cacheFilePdb}");
-                                    if(!ignoreCache && File.Exists(cacheFile) && File.Exists(cacheFilePdb))
+                                    if(!result.ignoreCache && File.Exists(cacheFile) && File.Exists(cacheFilePdb))
                                     {
                                         PluginLog.Debug($"Loading from cache...");
                                         code = File.ReadAllBytes(cacheFile);
                                         pdb = File.ReadAllBytes(cacheFilePdb);
+                                        fromCache = true;
                                     }
                                     else
                                     {
@@ -423,8 +432,8 @@ internal static partial class ScriptingProcessor
                                         pdb = data?.Pdb;
                                         if(code != null && pdb != null)
                                         {
-                                            File.WriteAllBytes(cacheFile, code);
-                                            File.WriteAllBytes(cacheFilePdb, pdb);
+                                            WriteCacheFile(cacheFile, code);
+                                            WriteCacheFile(cacheFilePdb, pdb);
                                             PluginLog.Debug($"Compiled and saved");
                                         }
                                     }
@@ -438,11 +447,14 @@ internal static partial class ScriptingProcessor
                                 }
                                 if(code != null && pdb != null)
                                 {
-                                    Svc.Framework.RunOnFrameworkThread(delegate
+                                    var assemblyLoaded = false;
+                                    Action loadOnFramework = delegate
                                     {
                                         if(P != null && !P.Disposed)
                                         {
-                                            var assembly = Compiler.Load(code, pdb);
+                                            var assembly = Compiler.Load(code, pdb, fromCache);
+                                            if(assembly == null) return;
+                                            assemblyLoaded = true;
                                             foreach(var t in assembly.GetTypes())
                                             {
                                                 // 🔴 腳本是靠「直接基底類別的全名」被認出來的,泛型基底 SplatoonScript<T> 也必須在這裡認得
@@ -519,7 +531,7 @@ internal static partial class ScriptingProcessor
                                                         PluginLog.Debug($"Detected version update for {instance}");
                                                     }
                                                     PluginLog.Debug($"Load success");
-                                                    if(fpath != null) P.ScriptUpdateWindow.FailedScripts_Remove(fpath);
+                                                    if(queuedPath != null) P.ScriptUpdateWindow.FailedScripts_Remove(queuedPath);
                                                     instance.UpdateState();
                                                 }
                                             }
@@ -527,19 +539,40 @@ internal static partial class ScriptingProcessor
                                         else
                                         {
                                             PluginLog.Fatal("Plugin was disposed during script loading");
+                                            assemblyLoaded = true;
                                         }
-                                    }).Wait();
+                                    };
+                                    Svc.Framework.RunOnFrameworkThread(loadOnFramework).Wait();
+                                    if(!assemblyLoaded && fromCache)
+                                    {
+                                        // 快取壞檔（例如斷電後長度對、內容全 NUL）不會自己好：刪掉這組、當場重編一次。
+                                        PluginLog.Warning($"Script cache {cacheFile} could not be loaded; deleting it and recompiling");
+                                        DeleteCacheFiles(cacheFile, cacheFilePdb);
+                                        fromCache = false;
+                                        var data = Compiler.Compile(result.code, queuedPath == null ? "" : Path.GetFileNameWithoutExtension(queuedPath), queuedPath);
+                                        code = data?.Assembly;
+                                        pdb = data?.Pdb;
+                                        if(code != null && pdb != null)
+                                        {
+                                            WriteCacheFile(cacheFile, code);
+                                            WriteCacheFile(cacheFilePdb, pdb);
+                                            Svc.Framework.RunOnFrameworkThread(loadOnFramework).Wait();
+                                        }
+                                        else
+                                        {
+                                            assemblyLoaded = true; // 編譯失敗：Compiler 已記入失敗清單
+                                        }
+                                    }
+                                    if(!assemblyLoaded)
+                                    {
+                                        PluginLog.Error("Loading process ended with error");
+                                        Svc.Framework.RunOnFrameworkThread(() => P.ScriptUpdateWindow.FailedScripts_Add(queuedPath));
+                                    }
                                 }
                                 else
                                 {
+                                    // 編譯失敗：Compiler.Compile 已用正確的路徑記入失敗清單，這裡不重複記。
                                     PluginLog.Error("Loading process ended with error");
-                                    if(fpath != null)
-                                    {
-                                        Svc.Framework.RunOnFrameworkThread(() =>
-                                        {
-                                            P.ScriptUpdateWindow.FailedScripts_Add(fpath);
-                                        });
-                                    }
                                 }
                             }
                             catch(Exception e)
@@ -577,8 +610,35 @@ internal static partial class ScriptingProcessor
                     }
                     PluginLog.Debug($"Update finished");
                 }
-                if(isFirst) OpenUpdatePopupIfNeeded();
+                if(openUpdatePopup) OpenUpdatePopupIfNeeded();
             }).Start();
+        }
+    }
+
+    /// <summary>暫存檔→落盤→換名：斷電時不會留下長度對、內容全 NUL 的快取。</summary>
+    private static void WriteCacheFile(string path, byte[] data)
+    {
+        var tmp = path + ".tmp";
+        using(var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            fs.Write(data);
+            fs.Flush(true);
+        }
+        File.Move(tmp, path, true);
+    }
+
+    private static void DeleteCacheFiles(params string[] paths)
+    {
+        foreach(var p in paths)
+        {
+            try
+            {
+                if(File.Exists(p)) File.Delete(p);
+            }
+            catch(Exception e)
+            {
+                e.LogWarning();
+            }
         }
     }
 
