@@ -60,24 +60,6 @@ internal class Contribute
             ProcessStart(url);
         }*/
         ImGui.Separator();
-        ImGuiEx.Text("- Financial".Loc());
-        ImGuiEx.Text("If you would like to financially support me, you may use Patreon, Ko-Fi or cryptocurrency. Financial support allows me to put extra time into plugin!".Loc());
-
-        if(ImGui.Button("Patreon"))
-        {
-            ShellStart("https://subscribe.nightmarexiv.com/");
-        }
-        ImGui.SameLine();
-        if(ImGui.Button("Ko-Fi"))
-        {
-            ShellStart("https://donate.nightmarexiv.com/");
-        }
-        ImGui.SameLine();
-        if(ImGui.Button("Crypto".Loc()))
-        {
-            ShellStart("https://crypto.nightmarexiv.com/");
-        }
-
         ImGuiEx.Text("Thank you for your contributions!".Loc());
         ImGui.PopTextWrapPos();
         ImGui.PopID();

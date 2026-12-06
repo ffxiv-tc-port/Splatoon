@@ -1,6 +1,5 @@
 ﻿using Dalamud.Interface.Colors;
 using ECommons;
-using ECommons.Funding;
 using ECommons.LanguageHelpers;
 using Newtonsoft.Json;
 using TerraFX.Interop.Windows;
@@ -113,8 +112,6 @@ internal unsafe partial class CGui : IDisposable
                             }
                             ImGui.EndCombo();
                         }
-                        ImGui.SameLine();
-                        PatreonBanner.DrawButton();
                     }, false);
                     ImGui.SetCursorPos(curCursor);
 
