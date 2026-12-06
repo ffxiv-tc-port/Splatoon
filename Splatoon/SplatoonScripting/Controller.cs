@@ -548,7 +548,7 @@ public unsafe class Controller
     {
         if(P.Config.DisabledAttentionWindowScripts.Contains(Script.InternalData.FullName)) return;
         S.AttentionOverlayWindow.Title = Script.InternalData.Name.Replace("_", " ") ?? "";
-        S.AttentionOverlayWindow.ActionQueueCommand.Add((action, true));
+        S.AttentionOverlayWindow.Enqueue(action, true);
     }
 
     /// <summary>
@@ -601,6 +601,6 @@ public unsafe class Controller
     {
         if(P.Config.DisabledAttentionWindowScripts.Contains(Script.InternalData.FullName)) return;
         S.AttentionOverlayWindow.Title = Script.InternalData.Name.Replace("_", " ") ?? "";
-        S.AttentionOverlayWindow.ActionQueueCommand.Add((action, false));
+        S.AttentionOverlayWindow.Enqueue(action, false);
     }
 }

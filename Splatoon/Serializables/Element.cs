@@ -259,7 +259,7 @@ public class Element
     public bool ShouldSerializerefActorObjectEffectMin() => refActorComparisonType == 8 || refActorComparisonAnd;
     public bool ShouldSerializerefActorObjectEffectData2() => refActorComparisonType == 8 || refActorComparisonAnd;
     public bool ShouldSerializerefActorObjectEffectData1() => refActorComparisonType == 8 || refActorComparisonAnd;
-    public bool ShouldSerializerefActorNamePlateIconId() => refActorComparisonType == 9 || refActorComparisonAnd;
+    public bool ShouldSerializerefActorNamePlateIconID() => refActorComparisonType == 9 || refActorComparisonAnd;
     public bool ShouldSerializeRotationMax() => ShouldSerializeRotationMin();
     public bool ShouldSerializeRotationMin() => LimitRotation;
     public bool ShouldSerializerefActorVFXPath() => refActorComparisonType == 7 || refActorComparisonAnd;

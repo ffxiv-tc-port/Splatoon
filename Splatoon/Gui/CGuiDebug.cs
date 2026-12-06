@@ -50,6 +50,25 @@ internal unsafe partial class CGui
             }
         }
         ImGui.BeginChild("##splatoonmaindbg");
+        // 例外不往外傳：否則 EndChild 與外層分頁列的 EndTabItem／EndTabBar 都會被跳過。
+        try
+        {
+            DisplayDebugChild();
+        }
+        catch(Exception e)
+        {
+            if(debugTabErrors.Add($"{e.GetType().FullName}|{e.Message}")) e.Log();
+        }
+        finally
+        {
+            ImGui.EndChild();
+        }
+    }
+
+    private readonly HashSet<string> debugTabErrors = [];
+
+    private void DisplayDebugChild()
+    {
         if(ImGui.CollapsingHeader("VFX"))
         {
             ImGui.ColorEdit4("col", ref col);
@@ -286,7 +305,5 @@ internal unsafe partial class CGui
                 e.Log();
             }
         }
-        ImGui.EndChild();
-
     }
 }

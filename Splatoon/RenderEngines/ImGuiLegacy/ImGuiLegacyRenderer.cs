@@ -564,7 +564,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                 var (pointA, pointB) = CommonRenderUtils.GetRotatedPointsForZeroRadius(tPos, e, hitboxRadius, angle);
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.X));
+                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.Y));
                 }
                 if(e.Nodraw) return;
                 if(!LayoutUtils.ShouldDraw(pointA.X, Utils.GetPlayerPositionXZY().X, pointA.Y, Utils.GetPlayerPositionXZY().Y)
@@ -603,7 +603,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                     tPos.X + -e.refX,
                     tPos.Y + e.refY,
                     tPos.Z + e.refZ));
-                    AddCapturedObject(layout, e, new(start.X, start.Z, start.X));
+                    AddCapturedObject(layout, e, new(start.X, start.Z, start.Y));
                 }
                 if(e.Nodraw) return;
 
@@ -634,7 +634,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                 var (pointA, pointB) = CommonRenderUtils.GetNonRotatedPointsForZeroRadius(tPos, e, hitboxRadius, angle);
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.X));
+                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.Y));
                 }
                 if(e.Nodraw) return;
                 if(!LayoutUtils.ShouldDraw(pointA.X, Utils.GetPlayerPositionXZY().X, pointA.Y, Utils.GetPlayerPositionXZY().Y)
@@ -669,7 +669,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                     tPos.X + -e.refX,
                     tPos.Y + e.refY,
                     tPos.Z + e.refZ));
-                    AddCapturedObject(layout, e, new(start.X, start.Z, start.X));
+                    AddCapturedObject(layout, e, new(start.X, start.Z, start.Y));
                 }
                 if(e.Nodraw) return;
 

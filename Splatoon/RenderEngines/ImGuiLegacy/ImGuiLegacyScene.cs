@@ -91,32 +91,51 @@ internal class ImGuiLegacyScene : IDisposable
                     }
 
                     ImGuiHelpers.ForceNextWindowMainViewport();
+                    // Begin/End、Push/Pop 用 finally 配對：中途擲例外時不配對，Dalamud 這版不會替插件收拾。
                     ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-                    ImGuiHelpers.SetNextWindowPosRelativeMainViewport(Vector2.Zero);
-                    ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
-                    ImGui.Begin("Splatoon Legacy Renderer Scene", ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.AlwaysUseWindowPadding | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
-                    if(P.Config.SplatoonLowerZ)
+                    try
                     {
-                        CImGui.igBringWindowToDisplayBack(CImGui.igGetCurrentWindow());
-                    }
-                    if(P.Config.RenderableZones.Count == 0 || !P.Config.RenderableZonesValid)
-                    {
-                        Draw();
-                    }
-                    else
-                    {
-                        foreach(var e in P.Config.RenderableZones)
+                        ImGuiHelpers.SetNextWindowPosRelativeMainViewport(Vector2.Zero);
+                        ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
+                        ImGui.Begin("Splatoon Legacy Renderer Scene", ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.AlwaysUseWindowPadding | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
+                        try
                         {
-                            //var trans = e.Trans != 1.0f;
-                            //if (trans) ImGui.PushStyleVar(ImGuiStyleVar.Alpha, e.Trans);
-                            ImGui.PushClipRect(new Vector2(e.Rect.X, e.Rect.Y), new Vector2(e.Rect.Right, e.Rect.Bottom), false);
-                            Draw();
-                            ImGui.PopClipRect();
-                            //if(trans)ImGui.PopStyleVar();
+                            if(P.Config.SplatoonLowerZ)
+                            {
+                                CImGui.igBringWindowToDisplayBack(CImGui.igGetCurrentWindow());
+                            }
+                            if(P.Config.RenderableZones.Count == 0 || !P.Config.RenderableZonesValid)
+                            {
+                                Draw();
+                            }
+                            else
+                            {
+                                foreach(var e in P.Config.RenderableZones)
+                                {
+                                    //var trans = e.Trans != 1.0f;
+                                    //if (trans) ImGui.PushStyleVar(ImGuiStyleVar.Alpha, e.Trans);
+                                    ImGui.PushClipRect(new Vector2(e.Rect.X, e.Rect.Y), new Vector2(e.Rect.Right, e.Rect.Bottom), false);
+                                    try
+                                    {
+                                        Draw();
+                                    }
+                                    finally
+                                    {
+                                        ImGui.PopClipRect();
+                                    }
+                                    //if(trans)ImGui.PopStyleVar();
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            ImGui.End();
                         }
                     }
-                    ImGui.End();
-                    ImGui.PopStyleVar();
+                    finally
+                    {
+                        ImGui.PopStyleVar();
+                    }
                 }
                 catch(Exception e)
                 {

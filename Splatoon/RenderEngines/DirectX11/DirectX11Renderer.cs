@@ -273,7 +273,7 @@ public sealed unsafe class DirectX11Renderer : RenderEngine
                 var (pointA, pointB) = CommonRenderUtils.GetRotatedPointsForZeroRadius(tPos, e, hitboxRadius, angle);
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.X));
+                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.Y));
                 }
                 if(e.Nodraw) return;
                 if(!LayoutUtils.ShouldDraw(pointA.X, Utils.GetPlayerPositionXZY().X, pointA.Y, Utils.GetPlayerPositionXZY().Y)
@@ -297,7 +297,7 @@ public sealed unsafe class DirectX11Renderer : RenderEngine
 
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(start.X, start.Z, start.X));
+                    AddCapturedObject(layout, e, new(start.X, start.Z, start.Y));
                 }
                 if(e.Nodraw) return;
 
@@ -314,7 +314,7 @@ public sealed unsafe class DirectX11Renderer : RenderEngine
                 var (pointA, pointB) = CommonRenderUtils.GetNonRotatedPointsForZeroRadius(tPos, e, hitboxRadius, angle);
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.X));
+                    AddCapturedObject(layout, e, new(pointA.X, pointA.Z, pointA.Y));
                 }
                 if(e.Nodraw) return;
                 if(!LayoutUtils.ShouldDraw(pointA.X, Utils.GetPlayerPositionXZY().X, pointA.Y, Utils.GetPlayerPositionXZY().Y)
@@ -336,7 +336,7 @@ public sealed unsafe class DirectX11Renderer : RenderEngine
 
                 if(layout != null && e.IsCapturing)
                 {
-                    AddCapturedObject(layout, e, new(start.X, start.Z, start.X));
+                    AddCapturedObject(layout, e, new(start.X, start.Z, start.Y));
                 }
                 if(e.Nodraw) return;
 

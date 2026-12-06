@@ -47,6 +47,15 @@ internal class AttentionOverlayWindow : Window, IDisposable
     /// </summary>
     public List<(Action Action, bool Centered)> ActionQueueCommand = [];
 
+    /// <summary>UI 隱藏（含過場、GPose）時 Dalamud 不呼叫 Draw、佇列不會清 ⇒ 設上限，超過丟最舊的。</summary>
+    private const int MaxQueuedCommands = 256;
+
+    internal void Enqueue(Action action, bool centered)
+    {
+        if(ActionQueueCommand.Count >= MaxQueuedCommands) ActionQueueCommand.RemoveAt(0);
+        ActionQueueCommand.Add((action, centered));
+    }
+
     private IDisposable FontDispose = null;
 
     public void RebuildFont()
