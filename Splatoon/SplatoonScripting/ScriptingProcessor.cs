@@ -43,14 +43,8 @@ internal static partial class ScriptingProcessor
     /// </summary>
     internal const string ScriptRepoBaseURL = "https://raw.githubusercontent.com/ffxiv-tc-port/Splatoon/HEAD/SplatoonScripts";
 
-    // 只信任本 org：上游腳本針對國際服寫，在台服可能讀錯資料。
+    // 只信任本 org（判準見 TrustedScriptUrl）：上游腳本針對國際服寫，在台服可能讀錯資料。
     // 要信任其他來源由使用者自己加進 ExtraTrustedRepos。
-    internal static readonly string[] TrustedURLs =
-    [
-        "https://github.com/ffxiv-tc-port/",
-        "https://www.github.com/ffxiv-tc-port/",
-        "https://raw.githubusercontent.com/ffxiv-tc-port/",
-    ];
     internal static ImmutableList<BlacklistData> Blacklist = ImmutableList<BlacklistData>.Empty;
     internal static volatile bool UpdateCompleted = false;
     internal static List<string> ForceUpdate = [];
@@ -274,9 +268,9 @@ internal static partial class ScriptingProcessor
         var extra = P.Config.ExtraTrustedRepos.Split("\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         foreach(var x in extra)
         {
-            if(x.Length > 0 && url.StartsWith(x)) return true;
+            if(x.Length > 0 && TrustedScriptUrl.MatchesPrefix(url, x)) return true;
         }
-        return url.StartsWithAny(TrustedURLs, StringComparison.OrdinalIgnoreCase);
+        return TrustedScriptUrl.IsOrgUrl(url);
     }
 
     internal static void DownloadScript(string url, bool isFirst)
