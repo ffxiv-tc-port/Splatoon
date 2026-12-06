@@ -397,6 +397,7 @@ internal static partial class ScriptingProcessor
                     {
                         Directory.CreateDirectory(scriptCacheDirectory);
                     }
+                    DeleteStaleCacheFiles(scriptCacheDirectory);
                     while(idleCount < 10)
                     {
                         if(LoadScriptQueue.TryDequeue(out var result))
@@ -450,7 +451,13 @@ internal static partial class ScriptingProcessor
                                     var assemblyLoaded = false;
                                     Action loadOnFramework = delegate
                                     {
-                                        if(P != null && !P.Disposed)
+                                        if(IsShuttingDown)
+                                        {
+                                            // 關遊戲途中 RunOnFrameworkThread 會在編譯執行緒上就地執行，不在這裡載入腳本。
+                                            PluginLog.Information("Script loading skipped: framework is unloading");
+                                            assemblyLoaded = true;
+                                        }
+                                        else if(P != null && !P.Disposed)
                                         {
                                             var assembly = Compiler.Load(code, pdb, fromCache);
                                             if(assembly == null) return;
@@ -507,7 +514,7 @@ internal static partial class ScriptingProcessor
                                                             Notify.Info("Script ?? was installed and is disabled by default. To use it, enable it in the script list.".Loc(instance.InternalData.Name.Replace("_", " ")));
                                                         }
                                                         instance.InternalData.Path = newPath;
-                                                        File.WriteAllText(newPath, result.code, Encoding.UTF8);
+                                                        WriteScriptFileIfChanged(newPath, result.code);
                                                         // 建構時 Path 還是 null，覆寫是對著相對路徑讀的；換成真路徑後要重讀，
                                                         // 否則刪掉再重裝時舊覆寫不會套用，下一次存檔還會把磁碟上的覆寫檔當成沒有而刪掉。
                                                         instance.InternalData.ReloadOverrides();
@@ -516,12 +523,23 @@ internal static partial class ScriptingProcessor
                                                     else if(rewrite)
                                                     {
                                                         //DeleteFileToRecycleBin(result.path);
-                                                        File.WriteAllText(result.path, result.code, Encoding.UTF8);
+                                                        WriteScriptFileIfChanged(result.path, result.code);
                                                         instance.InternalData.Path = result.path;
                                                         instance.InternalData.ReloadOverrides();
                                                         DuoLog.Debug($"Script overwritten at {instance.InternalData.Path}");
                                                     }
-                                                    instance.OnSetup();
+                                                    try
+                                                    {
+                                                        instance.OnSetup();
+                                                    }
+                                                    catch(Exception e)
+                                                    {
+                                                        // 半套初始化的腳本不留在清單：否則下次換區會照樣 OnEnable。
+                                                        instance.LogError(e, nameof(SplatoonScript.OnSetup));
+                                                        RemoveScripts(x => ReferenceEquals(instance, x));
+                                                        P.ScriptUpdateWindow.FailedScripts_Add(instance.InternalData.Path ?? queuedPath);
+                                                        continue;
+                                                    }
                                                     instance.Controller.ApplyOverrides();
                                                     if(previousVersion > 0)
                                                     {
@@ -566,7 +584,10 @@ internal static partial class ScriptingProcessor
                                     if(!assemblyLoaded)
                                     {
                                         PluginLog.Error("Loading process ended with error");
-                                        Svc.Framework.RunOnFrameworkThread(() => P.ScriptUpdateWindow.FailedScripts_Add(queuedPath));
+                                        Svc.Framework.RunOnFrameworkThread(() =>
+                                        {
+                                            if(!IsShuttingDown) P.ScriptUpdateWindow.FailedScripts_Add(queuedPath);
+                                        });
                                     }
                                 }
                                 else
@@ -612,6 +633,38 @@ internal static partial class ScriptingProcessor
                 }
                 if(openUpdatePopup) OpenUpdatePopupIfNeeded();
             }).Start();
+        }
+    }
+
+    /// <summary>關遊戲途中（或插件已卸載）：RunOnFrameworkThread 會就地執行，排進去的工作不該再碰插件狀態。</summary>
+    private static bool IsShuttingDown => Svc.Framework.IsFrameworkUnloading || P == null || P.Disposed;
+
+    /// <summary>內容相同就不寫：監看目錄涵蓋安裝目錄時，寫檔會再觸發一次重載，形成每秒一次的迴圈。</summary>
+    private static void WriteScriptFileIfChanged(string path, string code)
+    {
+        if(File.Exists(path) && File.ReadAllText(path, Encoding.UTF8) == code) return;
+        File.WriteAllText(path, code, Encoding.UTF8);
+    }
+
+    /// <summary>快取檔名是「md5-插件版號」：版號不是現行版的永遠不會再命中，啟動編譯執行緒時刪掉。</summary>
+    private static void DeleteStaleCacheFiles(string dir)
+    {
+        try
+        {
+            var current = $"-{P.loader.splatoonVersion}";
+            foreach(var f in Directory.EnumerateFiles(dir))
+            {
+                var ext = Path.GetExtension(f);
+                var stale = ext == ".tmp"
+                    || ((ext == ".bin" || ext == ".pdb") && !Path.GetFileNameWithoutExtension(f).EndsWith(current, StringComparison.Ordinal));
+                if(!stale) continue;
+                PluginLog.Debug($"Deleting stale script cache {f}");
+                DeleteCacheFiles(f);
+            }
+        }
+        catch(Exception e)
+        {
+            e.LogWarning();
         }
     }
 
@@ -806,7 +859,7 @@ internal static partial class ScriptingProcessor
                 {
                     Scripts[i].OnStartingCast(source, castId);
                 }
-                catch(Exception e) { Scripts[i].LogError(e, nameof(SplatoonScript.OnObjectEffect)); }
+                catch(Exception e) { Scripts[i].LogError(e, nameof(SplatoonScript.OnStartingCast)); }
             }
         }
     }
@@ -1065,7 +1118,7 @@ internal static partial class ScriptingProcessor
                 {
                     Scripts[i].OnUpdateBuffEffect(sourceId, status);
                 }
-                catch(Exception e) { Scripts[i].LogError(e, nameof(SplatoonScript.OnRemoveBuffEffect)); }
+                catch(Exception e) { Scripts[i].LogError(e, nameof(SplatoonScript.OnUpdateBuffEffect)); }
             }
         }
     }
@@ -1075,7 +1128,11 @@ internal static partial class ScriptingProcessor
         for(var i = 0; i < Scripts.Count; i++)
         {
             var s = Scripts[i];
-            s.UpdateState();
+            try
+            {
+                s.UpdateState();
+            }
+            catch(Exception e) { s.LogError(e, nameof(UpdateState)); }
         }
     }
 
@@ -1099,7 +1156,11 @@ internal static partial class ScriptingProcessor
     {
         for(var i = 0; i < Scripts.Count; i++)
         {
-            Scripts[i].Disable();
+            try
+            {
+                Scripts[i].Disable();
+            }
+            catch(Exception e) { Scripts[i].LogError(e, nameof(SplatoonScript.Disable)); }
         }
         // 上游 446567f5 用 Svc.Framework.Run 包住;我方改用 RunOnFrameworkThread——
         // 已在 framework thread 時 inline 執行(正常卸載路徑行為不變),
@@ -1115,6 +1176,7 @@ internal static partial class ScriptingProcessor
     [GeneratedRegex("namespace[\\s]+([a-z0-9_\\.]+)", RegexOptions.IgnoreCase, "en-US")]
     private static partial Regex NamespaceRegex();
 
-    [GeneratedRegex("([a-z0-9_\\.]+)\\s*:\\s*SplatoonScript", RegexOptions.IgnoreCase, "en-US")]
+    // 與 ScriptUpdateFileGenerator 同一條：\w 認得 Unicode 字元（類別名結尾是希臘字母的腳本）。
+    [GeneratedRegex("([\\w\\.]+)\\s*:\\s*SplatoonScript", RegexOptions.IgnoreCase, "en-US")]
     private static partial Regex ClassRegex();
 }

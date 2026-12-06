@@ -797,7 +797,15 @@ public abstract class SplatoonScript
 
     internal bool Disable()
     {
-        Controller.SaveConfig();
+        // 存檔擲例外不能擋住停用：UpdateState／ReloadAll 的迴圈會連帶中斷後面的腳本。
+        try
+        {
+            Controller.SaveConfig();
+        }
+        catch(Exception ex)
+        {
+            ScriptingProcessor.LogError(this, ex, "SaveConfig");
+        }
         if(!IsEnabled)
         {
             return false;

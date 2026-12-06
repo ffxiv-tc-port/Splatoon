@@ -50,7 +50,7 @@ internal static class TabScripting
                 var dir = Path.Combine(Svc.PluginInterface.GetPluginConfigDirectory(), "ScriptCache");
                 foreach(var x in Directory.GetFiles(dir))
                 {
-                    if(x.EndsWith(".bin"))
+                    if(x.EndsWith(".bin") || x.EndsWith(".pdb"))
                     {
                         PluginLog.Information($"Deleting {x}");
                         File.Delete(x);

@@ -62,6 +62,8 @@ internal class Compiler
             }
             Svc.Framework.RunOnFrameworkThread(() =>
             {
+                // 關遊戲途中這個委派會在編譯執行緒上就地執行。
+                if(Svc.Framework.IsFrameworkUnloading || P == null || P.Disposed) return;
                 P.ScriptUpdateWindow.FailedScripts_Add(path);
             }).Wait();
 

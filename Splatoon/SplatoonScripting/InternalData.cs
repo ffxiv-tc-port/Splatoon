@@ -99,7 +99,7 @@ public class InternalData
                 id.Append(IdentifierLetters.GetRandom());
             }
             var idstr = id.ToString();
-            if(!File.Exists($"{Path}{idstr}.json") && !File.Exists($"{Path}.overrides{idstr}.json"))
+            if(!File.Exists(GetConfigPathForConfigurationKey(idstr)) && !File.Exists(GetOverridesPathForConfigurationKey(idstr)))
             {
                 return idstr;
             }
