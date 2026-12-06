@@ -710,7 +710,7 @@ public unsafe class Splatoon : IDalamudPlugin
 
                     foreach(var i in Config.LayoutsL)
                     {
-                        ProcessLayout(i);
+                        ProcessLayoutGuarded(i);
                     }
 
                     // 刻意不用 Each＋lambda：那樣每幀至少配一個委派，有腳本時每支再多閉包與裝箱的列舉器。
@@ -721,7 +721,14 @@ public unsafe class Splatoon : IDalamudPlugin
                         var x = scripts[si];
                         if(x.IsEnabled)
                         {
-                            foreach(var l in x.Controller.Layouts.Values) ProcessLayout(l);
+                            try
+                            {
+                                foreach(var l in x.Controller.Layouts.Values) ProcessLayoutGuarded(l);
+                            }
+                            catch(Exception e)
+                            {
+                                ReportGuardedError("腳本", x.InternalData.FullName, e);
+                            }
                         }
                     }
                     scripts = ScriptingProcessor.Scripts;
@@ -730,9 +737,16 @@ public unsafe class Splatoon : IDalamudPlugin
                         var x = scripts[si];
                         if(x.IsEnabled || x.InternalData.UnconditionalDraw)
                         {
-                            foreach(var z in x.Controller.Elements)
+                            try
                             {
-                                S.RenderManager.GetRenderer(z.Value).ProcessElement(z.Value, null, x.InternalData.UnconditionalDraw && x.InternalData.UnconditionalDrawElements.Contains(z.Key));
+                                foreach(var z in x.Controller.Elements)
+                                {
+                                    S.RenderManager.GetRenderer(z.Value).ProcessElement(z.Value, null, x.InternalData.UnconditionalDraw && x.InternalData.UnconditionalDrawElements.Contains(z.Key));
+                                }
+                            }
+                            catch(Exception e)
+                            {
+                                ReportGuardedError("腳本", x.InternalData.FullName, e);
                             }
                         }
                     }
@@ -778,7 +792,7 @@ public unsafe class Splatoon : IDalamudPlugin
                         }
                         foreach(var l in de.Layouts)
                         {
-                            ProcessLayout(l);
+                            ProcessLayoutGuarded(l);
                         }
                         foreach(var e in de.Elements)
                         {
@@ -834,6 +848,32 @@ public unsafe class Splatoon : IDalamudPlugin
         PluginLog.Error($"[Splatoon] Tick（{stage}）擲例外，同一錯誤之後不再重記：{e.ToStringFull()}");
     }
 
+    private readonly HashSet<string> reportedGuardedErrors = [];
+    private const int MaxReportedGuardedErrors = 64;
+
+    /// <summary>單一圖層／腳本擲例外只略過它自己；同一來源＋例外型別只記一次，種類數有上限。</summary>
+    private void ReportGuardedError(string kind, string name, Exception e)
+    {
+        var key = $"{kind}|{name}|{e.GetType().FullName}";
+        lock(reportedTickErrorsLock)
+        {
+            if(reportedGuardedErrors.Count >= MaxReportedGuardedErrors || !reportedGuardedErrors.Add(key)) return;
+        }
+        PluginLog.Error($"[Splatoon] {kind}「{name}」處理時擲例外，已略過它、其他照常；同一錯誤之後不再重記：{e.ToStringFull()}");
+    }
+
+    private void ProcessLayoutGuarded(Layout l)
+    {
+        try
+        {
+            ProcessLayout(l);
+        }
+        catch(Exception e)
+        {
+            ReportGuardedError("圖層", l?.Name, e);
+        }
+    }
+
     internal void ProcessLayout(Layout l)
     {
         l.ConditionalStatus = null;
@@ -845,19 +885,26 @@ public unsafe class Splatoon : IDalamudPlugin
                 if(l.FreezeInfo.CanDisplay())
                 {
                     S.RenderManager.StoreDisplayObjects();
-                    ProcessElementsOfLayout(l);
-                    var union = S.RenderManager.GetUnifiedDisplayObjects();
-                    if(union.Count > 0)
+                    // finally：中途擲例外時不還原，之後的圖層會畫進凍結用的暫存清單、本幀先前的物件全丟。
+                    try
                     {
-                        l.FreezeInfo.States.Add(new()
+                        ProcessElementsOfLayout(l);
+                        var union = S.RenderManager.GetUnifiedDisplayObjects();
+                        if(union.Count > 0)
                         {
-                            Objects = union,
-                            ShowUntil = Environment.TickCount64 + (int)(l.FreezeFor * 1000f),
-                            ShowAt = Environment.TickCount64 + (int)(l.FreezeDisplayDelay * 1000f)
-                        });
-                        l.FreezeInfo.AllowRefreezeAt = Environment.TickCount64 + Math.Max(100, (int)(l.IntervalBetweenFreezes * 1000f));
+                            l.FreezeInfo.States.Add(new()
+                            {
+                                Objects = union,
+                                ShowUntil = Environment.TickCount64 + (int)(l.FreezeFor * 1000f),
+                                ShowAt = Environment.TickCount64 + (int)(l.FreezeDisplayDelay * 1000f)
+                            });
+                            l.FreezeInfo.AllowRefreezeAt = Environment.TickCount64 + Math.Max(100, (int)(l.IntervalBetweenFreezes * 1000f));
+                        }
                     }
-                    S.RenderManager.RestoreDisplayObjects();
+                    finally
+                    {
+                        S.RenderManager.RestoreDisplayObjects();
+                    }
                 }
             }
             else

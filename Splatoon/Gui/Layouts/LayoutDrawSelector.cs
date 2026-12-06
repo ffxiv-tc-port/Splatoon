@@ -211,7 +211,9 @@ internal static class LayoutDrawSelector
                 {
                     try
                     {
-                        layout.GetElementsWithSubconfiguration().Add(JsonConvert.DeserializeObject<Element>(ImGui.GetClipboardText()));
+                        var pasted = JsonConvert.DeserializeObject<Element>(ImGui.GetClipboardText()) ?? throw new InvalidDataException("Element data was empty");
+                        pasted.FillNullCollections();
+                        layout.GetElementsWithSubconfiguration().Add(pasted);
                     }
                     catch(Exception e)
                     {

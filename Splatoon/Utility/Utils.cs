@@ -394,6 +394,17 @@ public static unsafe class Utils
         return true;
     }
 
+    /// <summary>
+    /// 匯入入口共用：補回 null 集合再驗證，驗不過擲 <see cref="InvalidDataException"/>（呼叫端原有的 catch 接）。
+    /// </summary>
+    public static Layout PrepareImportedLayout(this Layout l)
+    {
+        if(l == null) throw new InvalidDataException("Layout data was empty");
+        l.FillNullCollections();
+        if(!l.IsValid()) throw new InvalidDataException("Layout data was corrupted");
+        return l;
+    }
+
     public static bool IsValid(this Layout l)
     {
         if(l == null) return false;
@@ -655,7 +666,7 @@ public static unsafe class Utils
                 if(str.StartsWith("~Lv2~"))
                 {
                     var s = str[5..];
-                    var l = JsonConvert.DeserializeObject<Layout>(s);
+                    var l = JsonConvert.DeserializeObject<Layout>(s).PrepareImportedLayout();
                     l.Name = l.Name.SanitizeName();
                     var lname = l.Name;
                     if(P.Config.LayoutsL.Any(x => x.Name == lname) && !ImGui.GetIO().KeyCtrl)
@@ -670,7 +681,7 @@ public static unsafe class Utils
                 else
                 {
                     if(!silent) Notify.Info("Attempting to perform legacy import");
-                    var l = DeserializeLegacyLayout(str);
+                    var l = DeserializeLegacyLayout(str).PrepareImportedLayout();
                     P.Config.LayoutsL.Add(l);
                     CGui.ScrollTo = l;
                     layouts.Add(l);

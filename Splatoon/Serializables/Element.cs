@@ -229,14 +229,28 @@ public class Element
     [DefaultValue(0f)] public float HitboxRadiusMin = 0f;
     [DefaultValue(0f)] public float HitboxRadiusMax = 0f;
 
+    /// <summary>同 <see cref="Layout.FillNullCollections"/>：匯入的 JSON 明寫 <c>null</c> 時把集合與多語字串補回空的。</summary>
+    internal void FillNullCollections()
+    {
+        InternationalName ??= new();
+        overlayTextIntl ??= new();
+        refActorNameIntl ??= new();
+        refActorPlaceholder ??= [];
+        refActorCastId ??= [];
+        refActorBuffId ??= [];
+        DistanceSourcePlaceholder ??= [];
+        refActorTetherConnectedWithPlayer ??= [];
+        ObjectKinds ??= [];
+    }
+
     public bool ShouldSerializeHitboxRadiusMin() => HitboxRadiusMin != 0f && UseHitboxRadius;
     public bool ShouldSerializeHitboxRadiusMax() => HitboxRadiusMax != 0f && UseHitboxRadius;
     public bool ShouldSerializeDistanceSourcePlaceholder() => this.LimitDistance && UseDistanceSourcePlaceholder;
-    public bool ShouldSerializeoverlayTextIntl() => !overlayTextIntl.IsEmpty();
-    public bool ShouldSerializeObjectKinds() => ObjectKinds.Count > 0;
+    public bool ShouldSerializeoverlayTextIntl() => overlayTextIntl?.IsEmpty() == false;
+    public bool ShouldSerializeObjectKinds() => ObjectKinds?.Count > 0;
     public bool ShouldSerializeRotationOverridePoint() => RotationOverride;
     public bool ShouldSerializeRotationOverrideAddAngle() => RotationOverride;
-    public bool ShouldSerializeInternationalName() => !InternationalName.IsEmpty();
+    public bool ShouldSerializeInternationalName() => InternationalName?.IsEmpty() == false;
     public bool ShouldSerializeConditionalInvert() => Conditional;
     public bool ShouldSerializeConditionalReset() => Conditional;
     public bool ShouldSerializerefActorTransformationID() => refActorUseTransformation;
@@ -251,13 +265,13 @@ public class Element
     public bool ShouldSerializerefActorVFXPath() => refActorComparisonType == 7 || refActorComparisonAnd;
     public bool ShouldSerializerefActorVFXMin() => refActorComparisonType == 7 || refActorComparisonAnd;
     public bool ShouldSerializerefActorVFXMax() => refActorComparisonType == 7 || refActorComparisonAnd;
-    public bool ShouldSerializerefActorNameIntl() => ShouldSerializerefActorName() && !refActorNameIntl.IsEmpty();
+    public bool ShouldSerializerefActorNameIntl() => ShouldSerializerefActorName() && refActorNameIntl?.IsEmpty() == false;
     public bool ShouldSerializeconeAngleMax() => ShouldSerializeconeAngleMin();
     public bool ShouldSerializeconeAngleMin() => type == 4 || type == 5;
     public bool ShouldSerializerefActorLifetimeMax() => ShouldSerializerefActorLifetimeMin();
     public bool ShouldSerializerefActorLifetimeMin() => refActorObjectLife;
-    public bool ShouldSerializerefActorCastId() => refActorRequireCast && refActorCastId.Count > 0;
-    public bool ShouldSerializerefActorBuffId() => refActorRequireBuff && refActorBuffId.Count > 0;
+    public bool ShouldSerializerefActorCastId() => refActorRequireCast && refActorCastId?.Count > 0;
+    public bool ShouldSerializerefActorBuffId() => refActorRequireBuff && refActorBuffId?.Count > 0;
     public bool ShouldSerializerefActorBuffParam() => refActorRequireBuff && refActorUseBuffParam;
     public bool ShouldSerializerefActorName() => refActorComparisonType == 0 || refActorComparisonAnd;
     public bool ShouldSerializerefActorModelID() => refActorComparisonType == 1 || refActorComparisonAnd;

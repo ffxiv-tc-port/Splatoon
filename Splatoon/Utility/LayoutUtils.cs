@@ -398,6 +398,44 @@ public static unsafe class LayoutUtils
         }
     }
 
+    private static readonly ConcurrentDictionary<string, Regex> TriggerRegexes = new();
+    private static readonly ConcurrentDictionary<string, byte> TriggerRegexTimeouts = new();
+    private const int MaxTriggerRegexes = 512;
+
+    /// <summary>
+    /// 觸發器正則：快取、帶逾時（使用者樣式災難性回溯時不卡主執行緒）；樣式編不過＝該觸發器不成立。
+    /// 編不過與逾時各只記一次 log。
+    /// </summary>
+    internal static bool TriggerRegexIsMatch(string pattern, string input)
+    {
+        if(!TriggerRegexes.TryGetValue(pattern, out var regex))
+        {
+            string error = null;
+            try
+            {
+                regex = new Regex(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(100));
+            }
+            catch(ArgumentException e)
+            {
+                regex = null;
+                error = e.Message;
+            }
+            if(TriggerRegexes.Count >= MaxTriggerRegexes) TriggerRegexes.Clear();
+            TriggerRegexes[pattern] = regex;
+            if(error != null) PluginLog.Warning($"[Splatoon] 觸發器正則無法編譯，該觸發器視為不成立：{pattern}（{error}）");
+        }
+        if(regex == null) return false;
+        try
+        {
+            return regex.IsMatch(input);
+        }
+        catch(RegexMatchTimeoutException)
+        {
+            if(TriggerRegexTimeouts.TryAdd(pattern, 0)) PluginLog.Warning($"[Splatoon] 觸發器正則比對逾時，該次視為不成立：{pattern}");
+            return false;
+        }
+    }
+
     public static bool IsLayoutVisible(Layout layout)
     {
         if(!layout.Enabled) return false;
@@ -445,7 +483,7 @@ public static unsafe class LayoutUtils
                     {
                         var trg = t.MatchIntl.Get(t.Match);
                         if(trg != string.Empty &&
-                            (t.IsRegex ? Regex.IsMatch(CurrentChatMessage, trg) : CurrentChatMessage.ContainsIgnoreCase(trg))
+                            (t.IsRegex ? TriggerRegexIsMatch(trg, CurrentChatMessage) : CurrentChatMessage.ContainsIgnoreCase(trg))
                             )
                         {
                             if(t.Duration == 0)

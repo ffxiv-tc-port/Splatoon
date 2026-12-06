@@ -17,13 +17,13 @@ public class ScriptingEngine
             if(s.StartsWith("~Lv2~"))
             {
                 s = s[5..];
-                l = JsonConvert.DeserializeObject<Layout>(s);
+                l = JsonConvert.DeserializeObject<Layout>(s).PrepareImportedLayout();
                 l.Name = l.Name.SanitizeName();
                 return true;
             }
             else
             {
-                l = Utils.DeserializeLegacyLayout(s);
+                l = Utils.DeserializeLegacyLayout(s).PrepareImportedLayout();
                 return true;
             }
         }

@@ -189,14 +189,16 @@ internal class HTTPServer : IDisposable
         if(decoded.StartsWith("~"))
         {
             //status.Add(decoded);
-            var l = JsonConvert.DeserializeObject<Layout>(decoded.Substring(1));
+            var l = JsonConvert.DeserializeObject<Layout>(decoded.Substring(1)).PrepareImportedLayout();
             l.Enabled = true;
             foreach(var el in l.ElementsL) el.Enabled = true;
             Layouts.Add(l);
         }
         else
         {
-            var l = JsonConvert.DeserializeObject<Element>(decoded);
+            var l = JsonConvert.DeserializeObject<Element>(decoded) ?? throw new InvalidDataException("Element data was empty");
+            l.FillNullCollections();
+            if(!l.IsValid()) throw new InvalidDataException("Element data was corrupted");
             l.Enabled = true;
             Elements.Add(l);
         }
