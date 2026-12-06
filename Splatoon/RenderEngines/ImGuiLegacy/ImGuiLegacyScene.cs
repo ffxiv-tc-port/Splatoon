@@ -366,7 +366,8 @@ internal class ImGuiLegacyScene : IDisposable
         Utils.WorldToScreen(new Vector3(e.x + e.radius * MathF.Cos(e.startRad), e.y, e.z + e.radius * MathF.Sin(e.startRad)), out v);
         drawList.PathLineTo(v);
 
-        for(var i = e.startRad; i < e.endRad; i += MathF.PI / 2)
+        // 每圈畫四分之一圓弧，整圈＝4 圈；上限擋角度極大時 float 累加卡住（startRad/endRad 來自使用者輸入的錐形角度）。
+        for(var (i, n) = (e.startRad, 0); i < e.endRad && n < 8; i += MathF.PI / 2, n++)
         {
             var theta = MathF.Min(e.endRad - i, MathF.PI / 2);
             var h = 1.3f * (1 - MathF.Cos(theta / 2)) / MathF.Sin(theta / 2);

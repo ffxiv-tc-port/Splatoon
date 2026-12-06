@@ -83,9 +83,9 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                 {
                     if(element.coneAngleMax > element.coneAngleMin)
                     {
-                        for(var x = element.coneAngleMin; x < element.coneAngleMax; x += GetFillStepCone(element.FillStep))
+                        for(long x = element.coneAngleMin, xEnd = ConeLoopEnd(element); x < xEnd; x += GetFillStepCone(element.FillStep))
                         {
-                            AddConeLine(Utils.GetPlayerPositionXZY(), Svc.Objects.LocalPlayer.GetRotationWithOverride(element), (Svc.Objects.LocalPlayer.GetRotationWithOverride(element).RadiansToDegrees() - x.Float()).DegreesToRadians(), element, radius, x == element.coneAngleMin ? 1f : element.fillIntensity ?? Utils.DefaultFillIntensity, false);
+                            AddConeLine(Utils.GetPlayerPositionXZY(), Svc.Objects.LocalPlayer.GetRotationWithOverride(element), (Svc.Objects.LocalPlayer.GetRotationWithOverride(element).RadiansToDegrees() - ((float)x)).DegreesToRadians(), element, radius, x == element.coneAngleMin ? 1f : element.fillIntensity ?? Utils.DefaultFillIntensity, false);
                         }
                         AddConeLine(Utils.GetPlayerPositionXZY(), Svc.Objects.LocalPlayer.GetRotationWithOverride(element), (Svc.Objects.LocalPlayer.GetRotationWithOverride(element).RadiansToDegrees() - element.coneAngleMax.Float()).DegreesToRadians(), element, radius, 1f, true);
                     }
@@ -129,7 +129,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                     {
                         if(element.coneAngleMax > element.coneAngleMin)
                         {
-                            for(var x = element.coneAngleMin; x < element.coneAngleMax; x += GetFillStepCone(element.FillStep))
+                            for(long x = element.coneAngleMin, xEnd = ConeLoopEnd(element); x < xEnd; x += GetFillStepCone(element.FillStep))
                             {
                                 if(element.FaceMe)
                                 {
@@ -138,7 +138,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                     {
                                         foreach(var pos in list)
                                         {
-                                            var angle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(Svc.Targets.Target.Position.ToVector2(), pos.ToVector2()) - x.Float())).DegreesToRadians();
+                                            var angle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(Svc.Targets.Target.Position.ToVector2(), pos.ToVector2()) - ((float)x))).DegreesToRadians();
                                             var baseAngle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(Svc.Targets.Target.Position.ToVector2(), pos.ToVector2()))).DegreesToRadians();
                                             AddConeLine(
                                                 element.FaceInvert ? pos.ToXZY() : Svc.Targets.Target.GetPositionXZY(),
@@ -154,7 +154,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                 }
                                 else
                                 {
-                                    var angle = (Svc.Targets.Target.GetRotationWithOverride(element).RadiansToDegrees() - x.Float()).DegreesToRadians();
+                                    var angle = (Svc.Targets.Target.GetRotationWithOverride(element).RadiansToDegrees() - ((float)x)).DegreesToRadians();
                                     var baseAngle = Svc.Targets.Target.GetRotationWithOverride(element);
                                     AddConeLine(
                                         Svc.Targets.Target.GetPositionXZY(),
@@ -241,7 +241,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                 {
                                     if(element.coneAngleMax > element.coneAngleMin)
                                     {
-                                        for(var x = element.coneAngleMin; x < element.coneAngleMax; x += GetFillStepCone(element.FillStep))
+                                        for(long x = element.coneAngleMin, xEnd = ConeLoopEnd(element); x < xEnd; x += GetFillStepCone(element.FillStep))
                                         {
                                             if(element.FaceMe)
                                             {
@@ -250,7 +250,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                                 {
                                                     foreach(var pos in list)
                                                     {
-                                                        var angle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(obj.Position.ToVector2(), pos.ToVector2()) - x.Float())).DegreesToRadians();
+                                                        var angle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(obj.Position.ToVector2(), pos.ToVector2()) - ((float)x))).DegreesToRadians();
                                                         var baseAngle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(obj.Position.ToVector2(), pos.ToVector2()))).DegreesToRadians();
                                                         AddConeLine(
                                                             element.FaceInvert ? pos.ToXZY() : obj.GetPositionXZY(),
@@ -266,7 +266,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                             }
                                             else
                                             {
-                                                var angle = (obj.GetRotationWithOverride(element).RadiansToDegrees() - x.Float()).DegreesToRadians();
+                                                var angle = (obj.GetRotationWithOverride(element).RadiansToDegrees() - ((float)x)).DegreesToRadians();
                                                 var baseAngle = obj.GetRotationWithOverride(element);
                                                 AddConeLine(
                                                     obj.GetPositionXZY(),
@@ -388,7 +388,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                 }
                 else
                 {
-                    for(var x = element.coneAngleMin; x < element.coneAngleMax; x += GetFillStepCone(element.FillStep))
+                    for(long x = element.coneAngleMin, xEnd = ConeLoopEnd(element); x < xEnd; x += GetFillStepCone(element.FillStep))
                     {
                         if(element.FaceMe)
                         {
@@ -400,7 +400,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                                     var angle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(
                                         new Vector2(element.refX + element.offX, element.refY + element.offY),
                                         fpos.ToVector2()
-                                    ) - x.Float())).DegreesToRadians();
+                                    ) - ((float)x))).DegreesToRadians();
 
                                     var baseAngle = ((element.FaceInvert ? 0 : 180) - (MathHelper.GetRelativeAngle(
                                         new Vector2(element.refX + element.offX, element.refY + element.offY),
@@ -421,7 +421,7 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                         }
                         else
                         {
-                            var angle = (-x.Float()).DegreesToRadians();
+                            var angle = (-((float)x)).DegreesToRadians();
                             var baseAngle = 0f;
                             AddConeLine(
                                 pos,
@@ -515,11 +515,19 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
                     }
                     if(e != null && e.Donut > 0)
                     {
-                        var donutR = GetFillStepDonut(e.FillStep);
-                        while(donutR < e.Donut)
+                        var donutStep = GetFillStepDonut(e.FillStep);
+                        if(e.Donut / donutStep > MaxFillIterations)
                         {
-                            DisplayObjects.Add(new DisplayObjectCircle(cx, cy, z + e.offZ, r + donutR, e.thicc, Utils.TransformAlpha(e.color, e.fillIntensity), filled, 1f));
-                            donutR += GetFillStepDonut(e.FillStep);
+                            ReportFillSkipped(e);
+                        }
+                        else
+                        {
+                            var donutR = donutStep;
+                            for(var n = 0; donutR < e.Donut && n < MaxFillIterations; n++)
+                            {
+                                DisplayObjects.Add(new DisplayObjectCircle(cx, cy, z + e.offZ, r + donutR, e.thicc, Utils.TransformAlpha(e.color, e.fillIntensity), filled, 1f));
+                                donutR += donutStep;
+                            }
                         }
                         DisplayObjects.Add(new DisplayObjectCircle(cx, cy, z + e.offZ, r + e.Donut, e.thicc, e.color, filled, 1f));
                     }
@@ -737,40 +745,55 @@ internal sealed unsafe class ImGuiLegacyRenderer : RenderEngine
         DisplayObjects.Add(fl4);
         if(filled)
         {
+            var a1 = new Vector3(rect.l1.ax, rect.l1.ay, rect.l1.az);
+            var a2 = new Vector3(rect.l2.ax, rect.l2.ay, rect.l2.az);
+            var b1 = new Vector3(rect.l1.bx, rect.l1.by, rect.l1.bz);
+            var b2 = new Vector3(rect.l2.bx, rect.l2.by, rect.l2.bz);
+            if(Vector3.Distance(a2, a1) / step > MaxFillIterations || Vector3.Distance(b1, a1) / step > MaxFillIterations)
             {
-                var v1 = new Vector3(rect.l1.ax, rect.l1.ay, rect.l1.az);
-                var v2 = new Vector3(rect.l2.ax, rect.l2.ay, rect.l2.az);
-                var v3 = new Vector3(rect.l1.bx, rect.l1.by, rect.l1.bz);
-                var v4 = new Vector3(rect.l2.bx, rect.l2.by, rect.l2.bz);
-                var dst = Vector3.Distance(v2, v1);
-                var stp = dst / step;
-                var d1 = (v2 - v1) / stp;
-                var d2 = (v4 - v3) / stp;
-                for(var i = step; i < dst; i += step)
-                {
-                    v1 += d1;
-                    v3 += d2;
-                    DisplayObjects.Add(new DisplayObjectLine(v1.X, v1.Y, v1.Z, v3.X, v3.Y, v3.Z, thc, Utils.TransformAlpha(rect.l1.color, fillIntensity)));
-                }
+                ReportFillSkipped(null);
+                return;
             }
-            {
-                var v1 = new Vector3(rect.l1.ax, rect.l1.ay, rect.l1.az);
-                var v3 = new Vector3(rect.l2.ax, rect.l2.ay, rect.l2.az);
-                var v2 = new Vector3(rect.l1.bx, rect.l1.by, rect.l1.bz);
-                var v4 = new Vector3(rect.l2.bx, rect.l2.by, rect.l2.bz);
-                var dst = Vector3.Distance(v2, v1);
-                var stp = dst / step;
-                var d1 = (v2 - v1) / stp;
-                var d2 = (v4 - v3) / stp;
-                for(var i = step; i < dst; i += step)
-                {
-                    v1 += d1;
-                    v3 += d2;
-                    DisplayObjects.Add(new DisplayObjectLine(v1.X, v1.Y, v1.Z, v3.X, v3.Y, v3.Z, thc, Utils.TransformAlpha(rect.l1.color, fillIntensity)));
-                }
-            }
+            var fillColor = Utils.TransformAlpha(rect.l1.color, fillIntensity);
+            AddRectFillLines(a1, a2, b1, b2, step, thc, fillColor);
+            AddRectFillLines(a1, b1, a2, b2, step, thc, fillColor);
         }
     }
+
+    /// <summary>從 start1→start2 那條線開始，沿 start→end 方向每隔 step 畫一條平行線（不含兩端）。</summary>
+    private void AddRectFillLines(Vector3 start1, Vector3 end1, Vector3 start2, Vector3 end2, float step, float thc, uint color)
+    {
+        var dst = Vector3.Distance(end1, start1);
+        var stp = dst / step;
+        var d1 = (end1 - start1) / stp;
+        var d2 = (end2 - start2) / stp;
+        var v1 = start1;
+        var v2 = start2;
+        // 圈數上限另外擋 float 累加卡在同一值（i 遠大於 step 時 i += step 不變）。
+        for(var (i, n) = (step, 0); i < dst && n < MaxFillIterations; i += step, n++)
+        {
+            v1 += d1;
+            v2 += d2;
+            DisplayObjects.Add(new DisplayObjectLine(v1.X, v1.Y, v1.Z, v2.X, v2.Y, v2.Z, thc, color));
+        }
+    }
+
+    /// <summary>
+    /// 填色迴圈圈數上限：超過就不填（外框照畫）並記一次。正常內容最多約一萬圈
+    /// （甜甜圈 100 米÷步長 0.01），這裡只擋匯入或手動輸入的極端值把一幀卡死。
+    /// </summary>
+    private const int MaxFillIterations = 65536;
+    private static bool fillSkippedReported;
+
+    private static void ReportFillSkipped(Element e)
+    {
+        if(fillSkippedReported) return;
+        fillSkippedReported = true;
+        PluginLog.Warning($"[Splatoon] 舊繪製引擎：元素「{e?.Name ?? "?"}」的填色圈數超過 {MaxFillIterations}，只畫外框不填色（之後同類情況不再記）。");
+    }
+
+    /// <summary>錐形逐度迴圈的終點：跨度夾到 360 度（DX11 同樣夾整圈），用 long 算避免 int 溢位成無窮迴圈。</summary>
+    private static long ConeLoopEnd(Element e) => Math.Min((long)e.coneAngleMax, (long)e.coneAngleMin + 360);
 
     // 填色迴圈的步長下限：設定／匯入的步長可為 0 或負值，迴圈會永不結束；極小的正值也會讓
     // float 累加卡在同一值。只夾回傳值，不改 UI 與存檔。NaN 原樣放行（迴圈條件恆假＝不填，與原本相同）。
