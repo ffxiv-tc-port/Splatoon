@@ -195,7 +195,7 @@ internal static class TabScripting
             if(ImGui.BeginTable("##scriptsTable", 8, ImGuiTableFlags.BordersInner | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit))
             {
                 ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("Configuration", ImGuiTableColumnFlags.WidthFixed, 120);
+                ImGui.TableSetupColumn("Configuration", ImGuiTableColumnFlags.WidthFixed, 120f.Scale());
                 ImGui.TableSetupColumn("State");
                 ImGui.TableSetupColumn("##c1");
                 ImGui.TableSetupColumn("##c2");

@@ -20,7 +20,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
         {
             ImGuiEx.Text("0x");
             ImGui.SameLine(0, 1);
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             ImGuiEx.InputHex(id, ref u);
             if(ImGui.IsItemHovered())
             {
@@ -29,7 +29,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
         }
         else
         {
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             ImGuiEx.InputUint(id, ref u);
             if(ImGui.IsItemHovered())
             {
@@ -146,7 +146,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
         ImGui.SameLine();
         ImGuiEx.Text("Thickness:".Loc());
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(60f);
+        ImGui.SetNextItemWidth(60f.Scale());
         if(ImGui.DragFloat("##strokeThiccness" + name, ref style.strokeThickness, 0.1f, 0f, float.MaxValue))
         {
             edited = true;
@@ -166,7 +166,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
             if(style.overrideFillColor) ImGui.BeginDisabled();
             ImGuiEx.Text("Intensity:".Loc());
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             if(ImGui.SliderFloat("##fillintensity" + name, ref style.fillIntensity, 0f, 1f))
             {
                 edited = true;

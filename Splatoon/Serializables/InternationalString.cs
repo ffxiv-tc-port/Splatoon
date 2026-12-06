@@ -138,9 +138,9 @@ public class InternationalString
                 }
             }
 
-            ImGuiUtils.SizedText("Default:".Loc(), 100);
+            ImGuiUtils.SizedText("Default:".Loc(), 100f.Scale());
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(300f);
+            ImGui.SetNextItemWidth(300f.Scale());
             ImGui.InputText($"##{guid}default", ref DefaultValue, 1000);
             ImGuiComponents.HelpMarker("Default value will be applied when language-specific is missing.".Loc());
             ImGui.EndCombo();
@@ -189,9 +189,9 @@ public class InternationalString
             col = true;
             ImGui.PushStyleColor(ImGuiCol.Text, ImGuiColors.ParsedGreen);
         }
-        ImGuiUtils.SizedText($"{language.ToString().Loc()}:", 100);
+        ImGuiUtils.SizedText($"{language.ToString().Loc()}:", 100f.Scale());
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(300f);
+        ImGui.SetNextItemWidth(300f.Scale());
         ImGui.InputText($"##{guid}{language}", ref str, 2000);
         if(col)
         {

@@ -15,7 +15,7 @@ namespace Splatoon.Gui.Layouts.Header.Sections
             ImGuiEx.SetNextItemFullWidth();
             if(ImGui.BeginCombo("##SceneSelector", l.Scenes.Count > 0 ? l.Scenes.Print() : "Any scene"))
             {
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(150f.Scale());
                 ImGui.InputInt("##scenenum", ref NewScene, 1, 1);
                 ImGui.SameLine();
                 if(ImGui.Button("Add".Loc()))

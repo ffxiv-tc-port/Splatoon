@@ -8,16 +8,16 @@ internal static class DistanceLimit
     {
         if(layout.UseDistanceLimit)
         {
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(150f.Scale());
             ImGui.Combo("##dlimittype", ref layout.DistanceLimitType, new string[] { "Distance to current target".Loc(), "Distance to element".Loc() }, 2);
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(50f);
+            ImGui.SetNextItemWidth(50f.Scale());
             ImGui.DragFloat("##dlimit1", ref layout.MinDistance, 0.1f);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Including this value".Loc());
             ImGui.SameLine();
             ImGuiEx.Text("-");
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(50f);
+            ImGui.SetNextItemWidth(50f.Scale());
             ImGui.DragFloat("##dlimit2", ref layout.MaxDistance, 0.1f);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Excluding this value".Loc());
             if(layout.DistanceLimitType == 0)

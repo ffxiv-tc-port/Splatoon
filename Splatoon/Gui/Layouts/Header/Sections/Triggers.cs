@@ -54,7 +54,7 @@ internal static class Triggers
                 {
                     ImGuiEx.TextV("Time: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(50f);
+                    ImGui.SetNextItemWidth(50f.Scale());
                     ImGui.DragFloat("##triggertime1", ref trigger.TimeBegin, 0.1f, 0, 3599, "%.1f");
                     ImGui.SameLine();
                     ImGuiEx.Text(DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.TimeBegin * 1000)).ToString("mm:ss.f"));
@@ -77,7 +77,7 @@ internal static class Triggers
                     ImGui.Checkbox($"Only fire once until reset", ref trigger.FireOnce);
                     ImGuiEx.TextV("Delay: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(50f);
+                    ImGui.SetNextItemWidth(50f.Scale());
                     ImGui.DragFloat("##triggertime1", ref trigger.MatchDelay, 0.1f, 0, 3599, "%.1f");
                     ImGui.SameLine();
                     ImGuiEx.Text(DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.MatchDelay * 1000)).ToString("mm:ss.f"));
@@ -87,7 +87,7 @@ internal static class Triggers
                 ImGui.SameLine();
                 ImGuiEx.TextV("Duration: ".Loc());
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(50f);
+                ImGui.SetNextItemWidth(50f.Scale());
                 ImGui.DragFloat("##triggertime2", ref trigger.Duration, 0.1f, 0, 3599, "%.1f");
                 ImGui.SameLine();
                 ImGuiEx.Text(trigger.Duration == 0 ? "Infinite".Loc() : DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.Duration * 1000)).ToString("mm:ss.f"));

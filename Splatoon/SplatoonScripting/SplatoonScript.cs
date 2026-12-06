@@ -413,7 +413,7 @@ public abstract class SplatoonScript
             if(ImGui.BeginPopup($"EditConfDefault"))
             {
                 ImGuiEx.Text($"Please name your configuration".Loc());
-                ImGui.SetNextItemWidth(250f);
+                ImGui.SetNextItemWidth(250f.Scale());
                 var name = P.Config.DefaultScriptConfigurationNames.SafeSelect(InternalData.FullName, "");
                 if(ImGui.InputText("##editval", ref name, 100))
                 {
@@ -463,7 +463,7 @@ public abstract class SplatoonScript
                     if(ImGui.BeginPopup($"EditConf"))
                     {
                         ImGuiEx.Text($"Please name your configuration".Loc());
-                        ImGui.SetNextItemWidth(250f);
+                        ImGui.SetNextItemWidth(250f.Scale());
                         var name = confValue;
                         if(ImGui.InputText("##editval", ref name, 100))
                         {

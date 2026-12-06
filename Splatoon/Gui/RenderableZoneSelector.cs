@@ -141,13 +141,13 @@ namespace Splatoon.Gui
 
                         //ImGui.SetNextItemWidth(150f);
                         //ImGui.InputFloat("Transparency", ref r.Trans.ValidateRange(0.01f, 1f), 0.1f, 0.1f);
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("X", ref x, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Y", ref y, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Width", ref w, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Height", ref h, 1, 10)) upd = i;
                         if(w < 30) w = 30;
                         if(h < 30) h = 30;

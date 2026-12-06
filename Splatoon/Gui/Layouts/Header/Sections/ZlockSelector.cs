@@ -29,7 +29,7 @@ internal static class ZlockSelector
             ))
         {
             if(colorZLock) ImGui.PopStyleColor();
-            ImGui.SetNextItemWidth(100f);
+            ImGui.SetNextItemWidth(100f.Scale());
             ImGui.InputTextWithHint("##zfltr", "Filter".Loc(), ref zlockf, 100);
             ImGui.SameLine();
             ImGui.Checkbox("Only selected".Loc(), ref zlockcur);

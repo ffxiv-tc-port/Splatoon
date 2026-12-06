@@ -16,16 +16,16 @@ public class JobbedPlayer
     {
         if(isRole)
         {
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(150f.Scale());
             ImGuiEx.EnumCombo("##selRole", ref Role, names: LocEnum.Names<RolePosition>());
         }
         else
         {
             var hint = Jobs.Count == 0 ? "Unused slot..." : "Any name";
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(150f.Scale());
             ImGui.InputTextWithHint("##input", hint, ref Name, 100);
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(100f);
+            ImGui.SetNextItemWidth(100f.Scale());
             ImGuiEx.JobSelector("##selJobs", Jobs, noJobSelectedPreview: "Any job");
             ImGui.SameLine();
             if(ImGuiEx.IconButton(FontAwesomeIcon.Users))
