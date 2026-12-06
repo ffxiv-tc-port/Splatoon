@@ -217,6 +217,15 @@ internal class Configuration : IEzConfig
                 {
                     e.Log();
                 }
+                try
+                {
+                    var removed = PruneBackups(Path.GetDirectoryName(bkpFile), bkpFile);
+                    if(removed > 0) PluginLog.Information($"[Backup] 只保留最近 {BackupKeepCount} 份設定備份，已刪除較舊的 {removed} 份");
+                }
+                catch(Exception e)
+                {
+                    e.LogWarning();
+                }
                 plugin.tickScheduler.Enqueue(delegate
                 {
                     plugin.Log("Backup created: " + bkpFile);
@@ -233,5 +242,32 @@ internal class Configuration : IEzConfig
             ZipSemaphore.Release();
         }));
         return true;
+    }
+
+    private const int BackupKeepCount = 20;
+    private static readonly System.Text.RegularExpressions.Regex BackupNameRegex = new(@"^Backup\.\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}-\d{7}(-update-)?\.zip$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>只動檔名符合 Backup() 命名的 zip；依修改時間保留最新 BackupKeepCount 份（含剛建立的 justCreated），回傳刪除份數。</summary>
+    private static int PruneBackups(string dir, string justCreated)
+    {
+        var justCreatedFull = Path.GetFullPath(justCreated);
+        var older = new DirectoryInfo(dir).GetFiles("Backup.*.zip", SearchOption.TopDirectoryOnly)
+            .Where(f => BackupNameRegex.IsMatch(f.Name) && !string.Equals(f.FullName, justCreatedFull, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Skip(BackupKeepCount - 1);
+        var removed = 0;
+        foreach(var f in older)
+        {
+            try
+            {
+                f.Delete();
+                removed++;
+            }
+            catch(Exception e)
+            {
+                e.LogWarning();
+            }
+        }
+        return removed;
     }
 }
