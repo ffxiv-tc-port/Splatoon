@@ -21,8 +21,10 @@ internal unsafe partial class CGui
 
     private uint obj1 = 0;
     private uint obj2 = 0;
+#if DEBUG
     private int off1 = 0;
     private uint rep1 = 0;
+#endif
     private string txt = "";
     private Vector4 col = Vector4.Zero;
 
@@ -267,6 +269,8 @@ internal unsafe partial class CGui
         }
         ImGui.SetNextItemWidth(100f);
         ImGuiEx.InputUint("Object 1", ref obj1);
+#if DEBUG
+        // 出貨版不提供：對物件位址寫任意位移，寫錯即崩且 try/catch 攔不到。
         ImGui.SameLine();
         ImGui.SetNextItemWidth(100f);
         ImGui.InputInt("offset", ref off1);
@@ -276,10 +280,17 @@ internal unsafe partial class CGui
         ImGui.SameLine();
         if(ImGui.Button("Do (dangerous)"))
         {
-            var o1 = Svc.Objects.First(x => x.EntityId == obj1);
-            var addr = o1.Address + off1;
-            *(byte*)addr = (byte)rep1;
+            var o1 = Svc.Objects.FirstOrDefault(x => x.EntityId == obj1);
+            if(o1 != null)
+            {
+                var addr = o1.Address + off1;
+                *(byte*)addr = (byte)rep1;
+            }
         }
+#else
+        ImGui.SameLine();
+        ImGuiEx.Text(Dalamud.Interface.Colors.ImGuiColors.DalamudGrey, "（記憶體寫入工具只在開發版提供）");
+#endif
         ImGui.SetNextItemWidth(100f);
         ImGuiEx.InputUint("Object 2", ref obj2);
         if(ImGui.Button("Copy difference"))
@@ -297,8 +308,8 @@ internal unsafe partial class CGui
                     {
                         result.Add($"+{i:X}: {x1}, {x2}");
                     }
-                    ImGui.SetClipboardText(result.Join("\n"));
                 }
+                ImGui.SetClipboardText(result.Join("\n"));
             }
             catch(Exception e)
             {
