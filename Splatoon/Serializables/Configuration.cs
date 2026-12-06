@@ -24,6 +24,7 @@ internal class Configuration : IEzConfig
         TypeNameHandling = TypeNameHandling.None,
         Formatting = Formatting.None,
         ObjectCreationHandling = ObjectCreationHandling.Replace,
+        ContractResolver = ConfigFileContractResolver.Instance,
     };
 
     public int Version { get; set; } = 2;
