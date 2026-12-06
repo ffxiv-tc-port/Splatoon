@@ -195,11 +195,13 @@ internal class Configuration : IEzConfig
         {
             ZipSemaphore.Release();
             LogErrorAndNotify(e, "Could not find configuration to backup.");
+            return false;
         }
         catch(Exception e)
         {
             ZipSemaphore.Release();
             LogErrorAndNotify(e, "Failed to create a backup:\n" + e.Message);
+            return false;
         }
         Task.Run(new Action(delegate
         {
