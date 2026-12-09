@@ -3,6 +3,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
 using ECommons.LanguageHelpers;
 using Splatoon.SplatoonScripting;
+using TcUiKit;
 
 namespace Splatoon.Gui.Scripting;
 
@@ -98,13 +99,13 @@ internal static class TabScriptBrowser
         var updated = ScriptCatalog.LastUpdated;
         if(updated != null)
         {
-            ImGuiEx.Tooltip("List last downloaded at ??".Loc(updated.Value.ToString("yyyy-MM-dd HH:mm:ss")));
+            if(TcUi.Hovered()) TcUi.Tooltip("List last downloaded at ??".Loc(updated.Value.ToString("yyyy-MM-dd HH:mm:ss")));
         }
         if(ScriptCatalog.SkippedLines > 0)
         {
             ImGui.SameLine();
             ImGuiEx.Text(ImGuiColors.DalamudYellow, "!");
-            ImGuiEx.Tooltip("?? line(s) were ignored because they are not in the expected format.".Loc(ScriptCatalog.SkippedLines));
+            if(TcUi.Hovered()) TcUi.Tooltip("?? line(s) were ignored because they are not in the expected format.".Loc(ScriptCatalog.SkippedLines));
         }
 
         ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X / 2.05f);
@@ -156,7 +157,7 @@ internal static class TabScriptBrowser
             ImGui.TableNextColumn();
 
             ImGuiEx.TextV($"{entry.Name.Replace("_", " ")}");
-            ImGuiEx.Tooltip($"{entry.FullName}\n{entry.Url}");
+            if(TcUi.Hovered()) TcUi.Tooltip($"{entry.FullName}\n{entry.Url}");
             if(ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
             {
                 ImGui.SetClipboardText($"{entry.FullName}");
@@ -169,13 +170,13 @@ internal static class TabScriptBrowser
                 // 🔴 使用者自行加入的清單一定要在列上看得見來源,不能只藏在 tooltip 裡。
                 ImGui.SameLine();
                 ImGuiEx.Text(ImGuiColors.DalamudOrange, "[custom list]".Loc());
-                ImGuiEx.Tooltip("This entry does not come from the official script repository. It comes from an update list you added yourself:\n??".Loc(entry.SourceUrl ?? ""));
+                if(TcUi.Hovered()) TcUi.Tooltip("This entry does not come from the official script repository. It comes from an update list you added yourself:\n??".Loc(entry.SourceUrl ?? ""));
             }
             if(entry.Actuates)
             {
                 ImGui.SameLine();
                 ImGuiEx.Text(ImGuiColors.DalamudYellow, "[Operates the game]".Loc());
-                ImGuiEx.Tooltip(entry.Note.Length > 0
+                if(TcUi.Hovered()) TcUi.Tooltip(entry.Note.Length > 0
                     ? "Once enabled, this script acts in the game on its own instead of only drawing:\n??".Loc(entry.Note)
                     : "Once enabled, this script acts in the game on its own instead of only drawing.".Loc());
             }
@@ -213,12 +214,12 @@ internal static class TabScriptBrowser
             else if(localVersion < entry.Version)
             {
                 ImGuiEx.TextV(ImGuiColors.ParsedGold, "Update available".Loc());
-                ImGuiComponents.HelpMarker("Installed version ?? is older than listed version ??.".Loc(localVersion, entry.Version));
+                if(TcUi.InfoMarker()) TcUi.Tooltip("Installed version ?? is older than listed version ??.".Loc(localVersion, entry.Version));
             }
             else
             {
                 ImGuiEx.TextV(ImGuiColors.ParsedGreen, "Installed".Loc());
-                ImGuiComponents.HelpMarker("Installed version ?? is up to date.".Loc(localVersion));
+                if(TcUi.InfoMarker()) TcUi.Tooltip("Installed version ?? is up to date.".Loc(localVersion));
             }
 
             ImGui.TableNextColumn();

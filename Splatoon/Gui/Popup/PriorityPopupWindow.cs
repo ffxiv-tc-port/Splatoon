@@ -13,6 +13,7 @@ using Splatoon.SplatoonScripting;
 using Splatoon.SplatoonScripting.Priority;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using TcUiKit;
 
 namespace Splatoon.Gui.Priority;
 #nullable enable
@@ -159,7 +160,7 @@ public class PriorityPopupWindow : Window
                     Save();
                 }
             }
-            ImGuiEx.Tooltip($"When you will join {ExcelTerritoryHelper.GetName(TerritoryType)} again with same players on same jobs, this priority list will be loaded again.");
+            if(TcUi.Hovered()) TcUi.Tooltip($"When you will join {ExcelTerritoryHelper.GetName(TerritoryType)} again with same players on same jobs, this priority list will be loaded again.");
         });
         S.InfoBar.Update(false);
     }

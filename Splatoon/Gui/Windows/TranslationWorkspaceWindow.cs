@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TcUiKit;
 
 namespace Splatoon.Gui.Windows;
 public unsafe sealed class TranslationWorkspaceWindow : Window
@@ -175,7 +176,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
         ImGuiEx.TextCopy(internationalStr.Get(str, Page.SourceLanguage));
         ImGuiEx.SetNextItemFullWidth();
         ImGui.InputTextWithHint("##input", $"Use Global Value: {str}", ref internationalStr.GetRefString(Page.TargetLanguage), 2000);
-        ImGuiEx.Tooltip($"Entered text will be used with game clients using language: {Page.TargetLanguage}. If empty, global value will be used. Global value is:\n{str}");
+        if(TcUi.Hovered()) TcUi.Tooltip($"Entered text will be used with game clients using language: {Page.TargetLanguage}. If empty, global value will be used. Global value is:\n{str}");
         ImGui.PopID();
     }
 }

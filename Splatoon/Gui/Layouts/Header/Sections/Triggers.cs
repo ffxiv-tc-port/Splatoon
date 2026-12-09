@@ -2,6 +2,7 @@
 using ECommons.LanguageHelpers;
 using Newtonsoft.Json;
 using Splatoon.Utility;
+using TcUiKit;
 
 namespace Splatoon.ConfigGui.CGuiLayouts.LayoutDrawHeader.Subcommands;
 
@@ -21,7 +22,7 @@ internal static class Triggers
                 if(ImGui.Button((trigger.UserDisabled ? FontAwesomeIcon.Times : FontAwesomeIcon.Check).ToIconString())) trigger.UserDisabled = !trigger.UserDisabled;
                 ImGui.PopFont();
                 ImGui.PopStyleColor();
-                ImGuiEx.Tooltip($"This trigger is {(trigger.UserDisabled ? "disabled" : "enabled")}");
+                if(TcUi.Hovered()) TcUi.Tooltip($"This trigger is {(trigger.UserDisabled ? "disabled" : "enabled")}");
                 ImGui.SameLine();
                 if(ImGuiEx.IconButton(FontAwesomeIcon.Trash, enabled: ImGuiEx.Ctrl))
                 {

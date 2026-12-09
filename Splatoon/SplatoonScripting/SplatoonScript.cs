@@ -17,6 +17,7 @@ using Reloaded.Hooks.Definitions.Structs;
 using Splatoon.Gui.Scripting;
 using System.Diagnostics.CodeAnalysis;
 using static Dalamud.Interface.Utility.Raii.ImRaii;
+using TcUiKit;
 
 
 namespace Splatoon.SplatoonScripting;
@@ -674,7 +675,9 @@ public abstract class SplatoonScript
     {
         try
         {
-            ImGuiEx.TextWrapped(ImGuiColors.DalamudRed, $"Non-restricted editing access. Any incorrectly performed changes may cause script to stop working completely. Use reset function if it happens. \n- In general, only edit color, thickness, text, size. \n- If script has it's own color settings, they will be prioritized.\n- Not all script will take whatever you edit here into account.".Loc());
+            TcUi.InfoMarker($"Non-restricted editing access. Any incorrectly performed changes may cause script to stop working completely. Use reset function if it happens. \n- In general, only edit color, thickness, text, size. \n- If script has it's own color settings, they will be prioritized.\n- Not all script will take whatever you edit here into account.".Loc(), sameLine: false);
+            ImGui.SameLine();
+            ImGuiEx.TextWrapped(ImGuiColors.DalamudRed, "Non-restricted editing access. Any incorrectly performed changes may cause script to stop working completely. Use reset function if it happens.".Loc());
             if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Copy, "Export customized settings to clipboard".Loc()))
             {
                 GenericHelpers.Copy(JsonConvert.SerializeObject(InternalData.Overrides, new JsonSerializerSettings() { DefaultValueHandling = DefaultValueHandling.Populate }));

@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Splatoon.RenderEngines;
 using Splatoon.Serializables;
 using Splatoon.SplatoonScripting;
+using TcUiKit;
 
 namespace Splatoon;
 
@@ -355,7 +356,7 @@ internal unsafe partial class CGui
                     var npcnames = NameNpcIDsAll.FindKeysByValue(el.refActorNPCNameID);
                     if(npcnames.Any())
                     {
-                        ImGuiComponents.HelpMarker($"{"NPC".Loc()}: \n{npcnames.Join("\n")}");
+                        if(TcUi.InfoMarker()) TcUi.Tooltip($"{"NPC".Loc()}: \n{npcnames.Join("\n")}");
                     }
                 }
                 else if(el.refActorComparisonType == 7)

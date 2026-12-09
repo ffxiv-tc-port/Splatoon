@@ -3,6 +3,7 @@ using Dalamud.Interface.Components;
 using ECommons;
 using ECommons.LanguageHelpers;
 using Splatoon.SplatoonScripting;
+using TcUiKit;
 
 namespace Splatoon.Gui.Scripting;
 
@@ -213,11 +214,11 @@ internal static class TabScripting
                     ImGuiEx.TextV($"{script.InternalData.Name.Replace("_", " ")}");
                     if(script.Metadata?.Description == null)
                     {
-                        ImGuiEx.Tooltip($"{script.InternalData.Namespace}");
+                        if(TcUi.Hovered()) TcUi.Tooltip($"{script.InternalData.Namespace}");
                     }
                     else
                     {
-                        ImGuiEx.Tooltip($"{script.InternalData.Namespace}\n{script.Metadata.Description}");
+                        if(TcUi.Hovered()) TcUi.Tooltip($"{script.InternalData.Namespace}\n{script.Metadata.Description}");
                     }
                     if(ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
                     {
