@@ -24,10 +24,12 @@ concurrency:
 # 這個 job 需要把重新產生的 update.csv 推回 repo。
 # 上游沒有宣告 permissions,在預設為唯讀的 repo 上 git push 會失敗。
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   generate_updatefile:
+    permissions:
+      contents: write
     if: ${{ github.repository == 'ffxiv-tc-port/Splatoon' }}
     runs-on: ubuntu-latest
 
