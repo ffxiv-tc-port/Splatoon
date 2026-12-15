@@ -97,15 +97,19 @@ public class ScriptUpdateWindow : Window
                     ImGui.AlignTextToFramePadding();
                     ImGuiEx.TextWrapped($"{x?.Replace(rep, "..") ?? "Unknown"}");
                     ImGui.TableNextColumn();
-                    if(ImGuiEx.IconButton(FontAwesomeIcon.Trash))
+                    // 路徑不明（下載後編譯失敗）時沒有檔可刪。
+                    if(x != null)
                     {
-                        new TickScheduler(() =>
+                        if(ImGuiEx.IconButton(FontAwesomeIcon.Trash))
                         {
-                            FailedScripts.Remove(x);
-                            GenericHelpers.DeleteFileToRecycleBin(x);
-                        });
+                            new TickScheduler(() =>
+                            {
+                                FailedScripts = FailedScripts.Remove(x);
+                                GenericHelpers.DeleteFileToRecycleBin(x);
+                            });
+                        }
+                        ImGuiEx.Tooltip("Delete this script");
                     }
-                    ImGuiEx.Tooltip("Delete this script");
                     ImGui.PopID();
                 }
                 ImGui.EndTable();

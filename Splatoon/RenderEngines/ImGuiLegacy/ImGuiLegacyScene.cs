@@ -21,7 +21,7 @@ internal class ImGuiLegacyScene : IDisposable
 
     private void Update(object _)
     {
-        if(Svc.ClientState.LocalPlayer != null)
+        if(Svc.Objects.LocalPlayer != null)
         {
             CamAngleX = Camera.GetAngleX() + Math.PI;
             if(CamAngleX > Math.PI) CamAngleX -= 2 * Math.PI;
@@ -91,32 +91,51 @@ internal class ImGuiLegacyScene : IDisposable
                     }
 
                     ImGuiHelpers.ForceNextWindowMainViewport();
+                    // Begin/End、Push/Pop 用 finally 配對：中途擲例外時不配對，Dalamud 這版不會替插件收拾。
                     ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-                    ImGuiHelpers.SetNextWindowPosRelativeMainViewport(Vector2.Zero);
-                    ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
-                    ImGui.Begin("Splatoon Legacy Renderer Scene", ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.AlwaysUseWindowPadding | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
-                    if(P.Config.SplatoonLowerZ)
+                    try
                     {
-                        CImGui.igBringWindowToDisplayBack(CImGui.igGetCurrentWindow());
-                    }
-                    if(P.Config.RenderableZones.Count == 0 || !P.Config.RenderableZonesValid)
-                    {
-                        Draw();
-                    }
-                    else
-                    {
-                        foreach(var e in P.Config.RenderableZones)
+                        ImGuiHelpers.SetNextWindowPosRelativeMainViewport(Vector2.Zero);
+                        ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
+                        ImGui.Begin("Splatoon Legacy Renderer Scene", ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.AlwaysUseWindowPadding | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
+                        try
                         {
-                            //var trans = e.Trans != 1.0f;
-                            //if (trans) ImGui.PushStyleVar(ImGuiStyleVar.Alpha, e.Trans);
-                            ImGui.PushClipRect(new Vector2(e.Rect.X, e.Rect.Y), new Vector2(e.Rect.Right, e.Rect.Bottom), false);
-                            Draw();
-                            ImGui.PopClipRect();
-                            //if(trans)ImGui.PopStyleVar();
+                            if(P.Config.SplatoonLowerZ)
+                            {
+                                CImGui.igBringWindowToDisplayBack(CImGui.igGetCurrentWindow());
+                            }
+                            if(P.Config.RenderableZones.Count == 0 || !P.Config.RenderableZonesValid)
+                            {
+                                Draw();
+                            }
+                            else
+                            {
+                                foreach(var e in P.Config.RenderableZones)
+                                {
+                                    //var trans = e.Trans != 1.0f;
+                                    //if (trans) ImGui.PushStyleVar(ImGuiStyleVar.Alpha, e.Trans);
+                                    ImGui.PushClipRect(new Vector2(e.Rect.X, e.Rect.Y), new Vector2(e.Rect.Right, e.Rect.Bottom), false);
+                                    try
+                                    {
+                                        Draw();
+                                    }
+                                    finally
+                                    {
+                                        ImGui.PopClipRect();
+                                    }
+                                    //if(trans)ImGui.PopStyleVar();
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            ImGui.End();
                         }
                     }
-                    ImGui.End();
-                    ImGui.PopStyleVar();
+                    finally
+                    {
+                        ImGui.PopStyleVar();
+                    }
                 }
                 catch(Exception e)
                 {
@@ -290,8 +309,11 @@ internal class ImGuiLegacyScene : IDisposable
 
     public void DrawText(DisplayObjectText e, Vector2 pos)
     {
-        var scaled = e.fscale != 1f;
-        var size = scaled ? ImGui.CalcTextSize(e.text) * e.fscale : ImGui.CalcTextSize(e.text);
+        var font = OverlayFont.For(e.fscale, out var windowScale);
+        // Pushed before measuring so the child is sized for the glyphs actually drawn; popped after every other pop.
+        using var pushedFont = font?.Push();
+        var scaled = windowScale != 1f;
+        var size = scaled ? ImGui.CalcTextSize(e.text) * windowScale : ImGui.CalcTextSize(e.text);
         size = new Vector2(size.X + 10f, size.Y + 10f);
         ImGui.SetNextWindowPos(new Vector2(pos.X - size.X / 2, pos.Y - size.Y / 2));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(5, 5));
@@ -302,7 +324,7 @@ internal class ImGuiLegacyScene : IDisposable
             | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding
             | ImGuiWindowFlags.NoFocusOnAppearing);
         ImGui.PushStyleColor(ImGuiCol.Text, e.fgcolor);
-        if(scaled) ImGui.SetWindowFontScale(e.fscale);
+        if(scaled) ImGui.SetWindowFontScale(windowScale);
         ImGuiEx.Text(e.text);
         if(scaled) ImGui.SetWindowFontScale(1f);
         ImGui.PopStyleColor();
@@ -363,7 +385,8 @@ internal class ImGuiLegacyScene : IDisposable
         Utils.WorldToScreen(new Vector3(e.x + e.radius * MathF.Cos(e.startRad), e.y, e.z + e.radius * MathF.Sin(e.startRad)), out v);
         drawList.PathLineTo(v);
 
-        for(var i = e.startRad; i < e.endRad; i += MathF.PI / 2)
+        // 每圈畫四分之一圓弧，整圈＝4 圈；上限擋角度極大時 float 累加卡住（startRad/endRad 來自使用者輸入的錐形角度）。
+        for(var (i, n) = (e.startRad, 0); i < e.endRad && n < 8; i += MathF.PI / 2, n++)
         {
             var theta = MathF.Min(e.endRad - i, MathF.PI / 2);
             var h = 1.3f * (1 - MathF.Cos(theta / 2)) / MathF.Sin(theta / 2);

@@ -20,20 +20,20 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
         {
             ImGuiEx.Text("0x");
             ImGui.SameLine(0, 1);
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             ImGuiEx.InputHex(id, ref u);
             if(ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip("Hexadecimal input");
+                ImGui.SetTooltip("Hexadecimal input".Loc());
             }
         }
         else
         {
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             ImGuiEx.InputUint(id, ref u);
             if(ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip("Decimal input");
+                ImGui.SetTooltip("Decimal input".Loc());
             }
         }
     }
@@ -144,9 +144,9 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
             edited = true;
         }
         ImGui.SameLine();
-        ImGuiEx.Text("Thickness:");
+        ImGuiEx.Text("Thickness:".Loc());
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(60f);
+        ImGui.SetNextItemWidth(60f.Scale());
         if(ImGui.DragFloat("##strokeThiccness" + name, ref style.strokeThickness, 0.1f, 0f, float.MaxValue))
         {
             edited = true;
@@ -166,7 +166,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
             if(style.overrideFillColor) ImGui.BeginDisabled();
             ImGuiEx.Text("Intensity:".Loc());
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             if(ImGui.SliderFloat("##fillintensity" + name, ref style.fillIntensity, 0f, 1f))
             {
                 edited = true;
@@ -198,7 +198,7 @@ public static class ImGuiUtils //came here to laugh on how scuffed it is? let's 
                     edited = true;
                 }
                 if(!style.overrideFillColor) ImGui.EndDisabled();
-                ImGuiEx.HelpMarker("Unsupported in ImGui Legacy renderer");
+                ImGuiEx.HelpMarker("Unsupported in ImGui Legacy renderer".Loc());
             }
             ImGui.Unindent(CGui.WidthElement + 15f);
         }

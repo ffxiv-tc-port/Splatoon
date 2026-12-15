@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TcUiKit;
 
 namespace Splatoon.Gui.Windows;
 public unsafe sealed class TranslationWorkspaceWindow : Window
@@ -43,14 +44,14 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
             ImGuiEx.TextV("Source Language:".Loc());
             ImGui.TableNextColumn();
             ImGuiEx.SetNextItemFullWidth();
-            ImGuiEx.EnumCombo("##src", ref Page.SourceLanguage);
+            ImGuiEx.EnumCombo("##src", ref Page.SourceLanguage, names: LocEnum.Names<ClientLanguage>());
 
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGuiEx.TextV("Target Language:".Loc());
             ImGui.TableNextColumn();
             ImGuiEx.SetNextItemFullWidth();
-            ImGuiEx.EnumCombo("##tar", ref Page.TargetLanguage);
+            ImGuiEx.EnumCombo("##tar", ref Page.TargetLanguage, names: LocEnum.Names<ClientLanguage>());
             ImGui.EndTable();
         }
 
@@ -105,7 +106,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
 
                     ImGui.Indent();
 
-                    ImGuiEx.Text($"Layout name:");
+                    ImGuiEx.Text("Layout name:".Loc());
                     ImGui.Indent();
                     EditField(l.InternationalName, l.Name);
                     ImGui.Unindent();
@@ -113,7 +114,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
                     var triggers = l.Triggers.Where(x => x.Match != "" || !x.MatchIntl.IsEmpty()).ToArray();
                     if(triggers.Length > 0)
                     {
-                        ImGuiEx.Text("Triggers:");
+                        ImGuiEx.Text("Triggers:".Loc());
                         ImGui.Indent();
                         foreach(var x in triggers)
                         {
@@ -122,7 +123,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
                         ImGui.Unindent();
                     }
 
-                    ImGuiEx.Text($"Elements:");
+                    ImGuiEx.Text("Elements:".Loc());
                     ImGui.Indent();
 
                     for(int j = 0; j < l.ElementsL.Count; j++)
@@ -132,7 +133,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
                         if(e.Name != "" || !e.InternationalName.IsEmpty())
                         {
                             skipped = false;
-                            ImGuiEx.Text($"Element {j + 1} name:");
+                            ImGuiEx.Text("Element ?? name:".Loc(j + 1));
                             ImGui.Indent();
                             EditField(e.InternationalName, e.Name);
                             ImGui.Unindent();
@@ -140,7 +141,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
                         if(e.IsActorNameUsed())
                         {
                             skipped = false;
-                            ImGuiEx.Text($"Element {j + 1} object name:");
+                            ImGuiEx.Text("Element ?? object name:".Loc(j + 1));
                             ImGui.Indent();
                             EditField(e.refActorNameIntl, e.refActorName);
                             ImGui.Unindent();
@@ -148,7 +149,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
                         if(e.overlayText != "" || !e.overlayTextIntl.IsEmpty())
                         {
                             skipped = false;
-                            ImGuiEx.Text($"Element {j + 1} overlay:");
+                            ImGuiEx.Text("Element ?? overlay:".Loc(j + 1));
                             ImGui.Indent();
                             EditField(e.refActorNameIntl, e.refActorName);
                             ImGui.Unindent();
@@ -175,7 +176,7 @@ public unsafe sealed class TranslationWorkspaceWindow : Window
         ImGuiEx.TextCopy(internationalStr.Get(str, Page.SourceLanguage));
         ImGuiEx.SetNextItemFullWidth();
         ImGui.InputTextWithHint("##input", $"Use Global Value: {str}", ref internationalStr.GetRefString(Page.TargetLanguage), 2000);
-        ImGuiEx.Tooltip($"Entered text will be used with game clients using language: {Page.TargetLanguage}. If empty, global value will be used. Global value is:\n{str}");
+        if(TcUi.Hovered()) TcUi.Tooltip($"Entered text will be used with game clients using language: {Page.TargetLanguage}. If empty, global value will be used. Global value is:\n{str}");
         ImGui.PopID();
     }
 }

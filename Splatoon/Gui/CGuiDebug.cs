@@ -1,6 +1,7 @@
 ﻿using ECommons;
 using ECommons.Configuration;
 using ECommons.GameFunctions;
+using ECommons.LanguageHelpers;
 using ECommons.MathHelpers;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Environment;
 using Lumina.Excel.Sheets;
@@ -20,8 +21,10 @@ internal unsafe partial class CGui
 
     private uint obj1 = 0;
     private uint obj2 = 0;
+#if DEBUG
     private int off1 = 0;
     private uint rep1 = 0;
+#endif
     private string txt = "";
     private Vector4 col = Vector4.Zero;
 
@@ -49,6 +52,25 @@ internal unsafe partial class CGui
             }
         }
         ImGui.BeginChild("##splatoonmaindbg");
+        // 例外不往外傳：否則 EndChild 與外層分頁列的 EndTabItem／EndTabBar 都會被跳過。
+        try
+        {
+            DisplayDebugChild();
+        }
+        catch(Exception e)
+        {
+            if(debugTabErrors.Add($"{e.GetType().FullName}|{e.Message}")) e.Log();
+        }
+        finally
+        {
+            ImGui.EndChild();
+        }
+    }
+
+    private readonly HashSet<string> debugTabErrors = [];
+
+    private void DisplayDebugChild()
+    {
         if(ImGui.CollapsingHeader("VFX"))
         {
             ImGui.ColorEdit4("col", ref col);
@@ -61,7 +83,8 @@ internal unsafe partial class CGui
         {
             var e = (nint)EnvManager.Instance();
             ImGuiEx.TextCopy($"Inst: {e:X16}");
-            ImGuiEx.Text($"36: {*(byte*)(e + 36)}");
+            // EnvManager 是 isPointer 型的 StaticAddress，尚未建立時是 0；對 0 + 36 解參考是攔不到的 AVE，所以先判。
+            ImGuiEx.Text($"36: {(e == nint.Zero ? "?" : (*(byte*)(e + 36)).ToString())}");
         }
         if(ImGui.CollapsingHeader("CFC debug"))
         {
@@ -89,11 +112,11 @@ internal unsafe partial class CGui
         ImGui.SetNextItemWidth(60f);
         ImGui.DragInt($"Message concurrency", ref p.dequeueConcurrency, float.Epsilon);
         ImGui.Separator();
-        if(Svc.ClientState.LocalPlayer != null)
+        if(Svc.Objects.LocalPlayer != null)
         {
             var mypos = Utils.GetPlayerPositionXZY();
             ImGuiEx.Text("My pos XYZ: \n" + mypos.X + "\n" + mypos.Y + "\n" + mypos.Z);
-            ImGuiEx.Text("Rotation: " + Svc.ClientState.LocalPlayer.Rotation);
+            ImGuiEx.Text("Rotation: " + Svc.Objects.LocalPlayer.Rotation);
             var tar = Svc.Targets.Target;
             if(tar != null)
             {
@@ -130,15 +153,15 @@ internal unsafe partial class CGui
         }
         ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(s2wb ? Colors.Green : Colors.Red), "X:" + s2wrx + "\nY:" + s2wry);
         ImGui.Separator();
-        if(Svc.ClientState.LocalPlayer != null)
+        if(Svc.Objects.LocalPlayer != null)
         {
-            ImGuiEx.Text($"Player+1 distance: {Vector3.Distance(Svc.ClientState.LocalPlayer.Position, Svc.ClientState.LocalPlayer.Position + new Vector3(1, 0, 0))}");
-            ImGuiEx.Text($"Player+1+1 distance: {Vector3.Distance(Svc.ClientState.LocalPlayer.Position + new Vector3(1, 0, 0), Svc.ClientState.LocalPlayer.Position + new Vector3(2, 0, 0))}");
-            Utils.WorldToScreen(Svc.ClientState.LocalPlayer.Position, out var v1);
-            Utils.WorldToScreen(Svc.ClientState.LocalPlayer.Position + new Vector3(1, 0, 0), out var v2);
-            Utils.WorldToScreen(Svc.ClientState.LocalPlayer.Position + new Vector3(2, 0, 0), out var v3);
-            Utils.WorldToScreen(Svc.ClientState.LocalPlayer.Position + new Vector3(3, 0, 0), out var v4);
-            Utils.WorldToScreen(Svc.ClientState.LocalPlayer.Position + new Vector3(4, 0, 0), out var v5);
+            ImGuiEx.Text($"Player+1 distance: {Vector3.Distance(Svc.Objects.LocalPlayer.Position, Svc.Objects.LocalPlayer.Position + new Vector3(1, 0, 0))}");
+            ImGuiEx.Text($"Player+1+1 distance: {Vector3.Distance(Svc.Objects.LocalPlayer.Position + new Vector3(1, 0, 0), Svc.Objects.LocalPlayer.Position + new Vector3(2, 0, 0))}");
+            Utils.WorldToScreen(Svc.Objects.LocalPlayer.Position, out var v1);
+            Utils.WorldToScreen(Svc.Objects.LocalPlayer.Position + new Vector3(1, 0, 0), out var v2);
+            Utils.WorldToScreen(Svc.Objects.LocalPlayer.Position + new Vector3(2, 0, 0), out var v3);
+            Utils.WorldToScreen(Svc.Objects.LocalPlayer.Position + new Vector3(3, 0, 0), out var v4);
+            Utils.WorldToScreen(Svc.Objects.LocalPlayer.Position + new Vector3(4, 0, 0), out var v5);
             ImGuiEx.Text($"Screen distance: {Vector2.Distance(v1, v2)}, {Vector2.Distance(v2, v3)}, {Vector2.Distance(v3, v4)}, {Vector2.Distance(v4, v5)}");
             ImGui.Separator();
         }
@@ -149,10 +172,10 @@ internal unsafe partial class CGui
         if(ImGui.CollapsingHeader("Object table"))
         {
             ImGuiEx.Text("Object table:");
-            ImGuiEx.Text("Name");
+            ImGuiEx.Text("Name".Loc());
             ImGui.SameLine();
             ImGui.SetCursorPosX(200f);
-            ImGuiEx.Text("Object ID");
+            ImGuiEx.Text("Object ID".Loc());
             ImGui.SameLine();
             ImGui.SetCursorPosX(300f);
             ImGuiEx.Text($"Data ID");
@@ -175,7 +198,7 @@ internal unsafe partial class CGui
                     ImGuiEx.Text($"{a.EntityId.Format()}");
                     ImGui.SameLine();
                     ImGui.SetCursorPosX(300f);
-                    ImGuiEx.Text($"{a.DataId.Format()}");
+                    ImGuiEx.Text($"{a.BaseId.Format()}");
                     ImGui.SameLine();
                     ImGui.SetCursorPosX(400f);
                     ImGuiEx.Text($"{a.Struct()->GetIsTargetable()}");
@@ -209,7 +232,7 @@ internal unsafe partial class CGui
                 ImGuiEx.Text($"{x}");
                 ImGui.SameLine();
                 ImGui.SetCursorPosX(60f);
-                var ph = FakePronoun.Resolve(x);
+                var ph = ExtendedPronoun.Resolve(x);
                 if(ph != null)
                 {
                     var obj = Svc.Objects.CreateObjectReference((nint)ph);
@@ -225,12 +248,12 @@ internal unsafe partial class CGui
         {
             if(Svc.Targets.Target.NotNull(out var t))
             {
-                ImGuiEx.Text($"Distance c2c 3d: {Vector3.Distance(Svc.ClientState.LocalPlayer.Position, t.Position)}");
-                ImGuiEx.Text($"Distance c2c 2d: {Vector2.Distance(Svc.ClientState.LocalPlayer.Position.ToVector2(), t.Position.ToVector2())}");
-                ImGuiEx.Text($"Distance h2h 3d: {Vector3.Distance(Svc.ClientState.LocalPlayer.Position, t.Position) - Svc.ClientState.LocalPlayer.HitboxRadius - t.HitboxRadius}");
-                ImGuiEx.Text($"Distance h2h 2d: {Vector2.Distance(Svc.ClientState.LocalPlayer.Position.ToVector2(), t.Position.ToVector2()) - Svc.ClientState.LocalPlayer.HitboxRadius - t.HitboxRadius}");
-                ImGuiEx.Text($"Distance c2h 3d: {Vector3.Distance(Svc.ClientState.LocalPlayer.Position, t.Position) - Svc.ClientState.LocalPlayer.HitboxRadius}");
-                ImGuiEx.Text($"Distance c2h 2d: {Vector2.Distance(Svc.ClientState.LocalPlayer.Position.ToVector2(), t.Position.ToVector2()) - Svc.ClientState.LocalPlayer.HitboxRadius}");
+                ImGuiEx.Text($"Distance c2c 3d: {Vector3.Distance(Svc.Objects.LocalPlayer.Position, t.Position)}");
+                ImGuiEx.Text($"Distance c2c 2d: {Vector2.Distance(Svc.Objects.LocalPlayer.Position.ToVector2(), t.Position.ToVector2())}");
+                ImGuiEx.Text($"Distance h2h 3d: {Vector3.Distance(Svc.Objects.LocalPlayer.Position, t.Position) - Svc.Objects.LocalPlayer.HitboxRadius - t.HitboxRadius}");
+                ImGuiEx.Text($"Distance h2h 2d: {Vector2.Distance(Svc.Objects.LocalPlayer.Position.ToVector2(), t.Position.ToVector2()) - Svc.Objects.LocalPlayer.HitboxRadius - t.HitboxRadius}");
+                ImGuiEx.Text($"Distance c2h 3d: {Vector3.Distance(Svc.Objects.LocalPlayer.Position, t.Position) - Svc.Objects.LocalPlayer.HitboxRadius}");
+                ImGuiEx.Text($"Distance c2h 2d: {Vector2.Distance(Svc.Objects.LocalPlayer.Position.ToVector2(), t.Position.ToVector2()) - Svc.Objects.LocalPlayer.HitboxRadius}");
             }
         }
         if(ImGui.CollapsingHeader("Object Effects"))
@@ -246,6 +269,8 @@ internal unsafe partial class CGui
         }
         ImGui.SetNextItemWidth(100f);
         ImGuiEx.InputUint("Object 1", ref obj1);
+#if DEBUG
+        // 出貨版不提供：對物件位址寫任意位移，寫錯即崩且 try/catch 攔不到。
         ImGui.SameLine();
         ImGui.SetNextItemWidth(100f);
         ImGui.InputInt("offset", ref off1);
@@ -255,10 +280,17 @@ internal unsafe partial class CGui
         ImGui.SameLine();
         if(ImGui.Button("Do (dangerous)"))
         {
-            var o1 = Svc.Objects.First(x => x.EntityId == obj1);
-            var addr = o1.Address + off1;
-            *(byte*)addr = (byte)rep1;
+            var o1 = Svc.Objects.FirstOrDefault(x => x.EntityId == obj1);
+            if(o1 != null)
+            {
+                var addr = o1.Address + off1;
+                *(byte*)addr = (byte)rep1;
+            }
         }
+#else
+        ImGui.SameLine();
+        ImGuiEx.Text(Dalamud.Interface.Colors.ImGuiColors.DalamudGrey, "（記憶體寫入工具只在開發版提供）");
+#endif
         ImGui.SetNextItemWidth(100f);
         ImGuiEx.InputUint("Object 2", ref obj2);
         if(ImGui.Button("Copy difference"))
@@ -276,15 +308,13 @@ internal unsafe partial class CGui
                     {
                         result.Add($"+{i:X}: {x1}, {x2}");
                     }
-                    ImGui.SetClipboardText(result.Join("\n"));
                 }
+                ImGui.SetClipboardText(result.Join("\n"));
             }
             catch(Exception e)
             {
                 e.Log();
             }
         }
-        ImGui.EndChild();
-
     }
 }

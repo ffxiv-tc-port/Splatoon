@@ -1,21 +1,29 @@
+using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Interface.Components;
+using Dalamud.Plugin.Ipc.Exceptions;
 using ECommons;
+using ECommons.Automation;
 using ECommons.Configuration;
 using ECommons.DalamudServices;
+using ECommons.DalamudServices.Legacy;
+using ECommons.ExcelServices;
 using ECommons.GameFunctions;
 using ECommons.GameHelpers;
 using ECommons.Hooks.ActionEffectTypes;
 using ECommons.ImGuiMethods;
 using ECommons.Logging;
 using ECommons.MathHelpers;
-using ImGuiNET;
+using ECommons.Throttlers;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using Splatoon;
 using Splatoon.SplatoonScripting;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Player = ECommons.GameHelpers.Player;
 
 namespace SplatoonScriptsOfficial.Duties.Endwalker.Dragonsong_s_Reprise;
 
@@ -61,7 +69,7 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
     public List<IGameObject> MyTowers = [];
     public override HashSet<uint>? ValidTerritories => [968];
 
-    public override Metadata? Metadata => new(3, "Garume");
+    public override Metadata Metadata => new(7, "Garume, NightmareXIV");
 
     private Config C => Controller.GetConfig<Config>();
 
@@ -71,7 +79,7 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
         {
             PluginLog.Log("Starting cast: " + source);
             _isStart = true;
-            var towers = Svc.Objects.Where(x => x is IBattleNpc { NameId: 3640, DataId: 9020 })
+            var towers = Svc.Objects.Where(x => x is IBattleNpc { NameId: 3640, BaseId: 9020 })
                 .OrderBy(x => x.Position.X)
                 .ThenBy(y => y.Position.Z);
 
@@ -84,19 +92,30 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
                 var westDistance = Vector2.Distance(tower.Position.ToVector2(), OuterWest);
 
                 if(centerDistance < 8f)
+                {
                     _innerTowers.Add(tower);
+                }
                 else if(northDistance < 12f)
+                {
                     _outerNorthTowers.Add(tower);
+                }
                 else if(eastDistance < 12f)
+                {
                     _outerEastTowers.Add(tower);
+                }
                 else if(southDistance < 12f)
+                {
                     _outerSouthTowers.Add(tower);
-                else if(westDistance < 12f) _outerWestTowers.Add(tower);
+                }
+                else if(westDistance < 12f)
+                {
+                    _outerWestTowers.Add(tower);
+                }
             }
 
             Controller.Schedule(() =>
             {
-                Controller.GetRegisteredElements().Each(x => x.Value.Enabled = false);
+                Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait")).Each(x => x.Value.Enabled = false);
                 _isStart = false;
             }, 40 * 1000);
         }
@@ -106,22 +125,29 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
     {
         if(vfxPath == "vfx/lockon/eff/r1fz_holymeteo_s12x.avfx")
         {
-            if(target.GetObject().Name.ToString() == Player.Name) _shouldInduceCommet = true;
+            if(target.GetObject().Name.ToString() == BasePlayer.Name.ToString())
+            {
+                _shouldInduceCommet = true;
+            }
 
             if(target.GetObject() is IPlayerCharacter character)
             {
-                if(character.GetRole() == CombatRole.DPS && Player.Object.GetRole() == CombatRole.DPS)
+                if(character.GetRole() == CombatRole.DPS && BasePlayer.GetRole() == CombatRole.DPS)
+                {
                     _shouldPrioritizeOuterTower = true;
+                }
                 else if((character.GetRole() == CombatRole.Healer || character.GetRole() == CombatRole.Tank) &&
-                         (Player.Object.GetRole() == CombatRole.Healer || Player.Object.GetRole() == CombatRole.Tank))
+                         (BasePlayer.GetRole() == CombatRole.Healer || BasePlayer.GetRole() == CombatRole.Tank))
+                {
                     _shouldPrioritizeOuterTower = true;
+                }
             }
         }
     }
 
     public override void OnReset()
     {
-        Controller.GetRegisteredElements().Each(x => x.Value.Enabled = false);
+        Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait")).Each(x => x.Value.Enabled = false);
         _isStart = false;
         _isFirstTowerPhase = false;
         _isSecondTowerPhase = false;
@@ -133,149 +159,245 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
         _outerSouthTowers.Clear();
         _outerWestTowers.Clear();
         MyTowers.Clear();
+        MeteorBaitPath.Clear();
     }
 
     public override void OnSetup()
     {
+        for(int i = 0; i < 8; i++)
+        {
+            Controller.RegisterElementFromCode($"Segment{i}", """
+                {"Name":"Segment","type":2,"refX":81.37111,"refY":99.3156,"refZ":2.2737368E-13,"offX":80.9032,"offY":93.65545,"offZ":-1.5258789E-05,"radius":0.0,"color":3359309568,"fillIntensity":0.345,"thicc":3.0,"refActorName":"","LineEndB":1}
+                """);
+        }
         for(var i = 0; i < 3; i++)
         {
             var element = new Element(0);
             Controller.TryRegisterElement($"bait{i + 1}", element, true);
         }
+
+        Controller.RegisterElementFromCode("AdjustCall", """{"Name":"","refX":100.0,"refY":100.0,"radius":3.0,"color":3356884736,"Filled":false,"fillIntensity":0.5,"overlayBGColor":4278190080,"overlayTextColor":4294967295,"thicc":8.0,"overlayText":"ADJUST","tether":true}""");
     }
 
     private void SetTowers(Vector2 playerPosition)
     {
         if(Vector2.Distance(playerPosition, InnerNorth) < 10f)
+        {
             _fixedSpreadDirection = SpreadDirection.North;
+        }
         else if(Vector2.Distance(playerPosition, InnerEast) < 10f)
+        {
             _fixedSpreadDirection = SpreadDirection.East;
+        }
         else if(Vector2.Distance(playerPosition, InnerSouth) < 10f)
+        {
             _fixedSpreadDirection = SpreadDirection.South;
-        else if(Vector2.Distance(playerPosition, InnerWest) < 10f) _fixedSpreadDirection = SpreadDirection.West;
-
+        }
+        else if(Vector2.Distance(playerPosition, InnerWest) < 10f)
+        {
+            _fixedSpreadDirection = SpreadDirection.West;
+        }
 
         if(_shouldPrioritizeOuterTower)
+        {
             switch(_fixedSpreadDirection)
             {
                 case SpreadDirection.North:
                     MyTowers = _outerNorthTowers
                         .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterNorth) < 3f).ToList();
                     if(MyTowers.Count == 0)
+                    {
                         MyTowers = _outerNorthTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.East:
                     MyTowers = _outerEastTowers.Where(x => Vector2.Distance(x.Position.ToVector2(), OuterEast) < 3f)
                         .ToList();
                     if(MyTowers.Count == 0)
+                    {
                         MyTowers = _outerEastTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.South:
                     MyTowers = _outerSouthTowers
                         .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterSouth) < 3f).ToList();
                     if(MyTowers.Count == 0)
+                    {
                         MyTowers = _outerSouthTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.West:
                     MyTowers = _outerWestTowers.Where(x => Vector2.Distance(x.Position.ToVector2(), OuterWest) < 3f)
                         .ToList();
                     if(MyTowers.Count == 0)
+                    {
                         MyTowers = _outerWestTowers.ToList();
+                    }
+
                     break;
                 default:
                     MyTowers = _innerTowers.ToList();
                     break;
             }
+        }
         else
+        {
             switch(_fixedSpreadDirection)
             {
                 case SpreadDirection.North:
                     if(_outerNorthTowers.Count > 1)
+                    {
                         MyTowers = _outerNorthTowers
                             .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterNorth) > 5f).ToList();
+                    }
                     else
+                    {
                         MyTowers = _innerTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.East:
                     if(_outerEastTowers.Count > 1)
+                    {
                         MyTowers = _outerEastTowers
                             .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterEast) > 5f).ToList();
+                    }
                     else
+                    {
                         MyTowers = _innerTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.South:
                     if(_outerSouthTowers.Count > 1)
+                    {
                         MyTowers = _outerSouthTowers
                             .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterSouth) > 5f).ToList();
+                    }
                     else
+                    {
                         MyTowers = _innerTowers.ToList();
+                    }
+
                     break;
                 case SpreadDirection.West:
                     if(_outerWestTowers.Count > 1)
+                    {
                         MyTowers = _outerWestTowers
                             .Where(x => Vector2.Distance(x.Position.ToVector2(), OuterWest) > 5f).ToList();
+                    }
                     else
+                    {
                         MyTowers = _innerTowers.ToList();
+                    }
+
                     break;
                 default:
                     MyTowers = _innerTowers.ToList();
                     break;
             }
+        }
     }
-
 
     public override void OnUpdate()
     {
+        if(C.Knockback)
+        {
+            ProcessKnockback();
+        }
+
+        ProcessSwap();
+        CalculatePath();
+        Controller.GetRegisteredElements().Where(x => x.Key.StartsWith($"Segment")).Each(x => x.Value.Enabled = false);
+        for(var i = 0; i < MeteorBaitPath.Count - 1; i++)
+        {
+            if(!BasePlayer.StatusList.Any(s => s.StatusId == 562)) break;
+            var x = MeteorBaitPath[i];
+            if(Controller.TryGetElementByName($"Segment{i}", out var e))
+            {
+                e.SetRefPosition(x.ToVector3(0));
+                e.SetOffPosition(MeteorBaitPath[i + 1].ToVector3());
+                e.Enabled = true;
+            }
+        }
         if(!_isStart)
+        {
             return;
+        }
+
         if(!_isFirstTowerPhase && !_isSecondTowerPhase)
         {
-            var playerPosition = Player.Position.ToVector2();
+            var playerPosition = BasePlayer.Position.ToVector2();
             if(playerPosition != _lastPlayerPosition)
             {
                 SetTowers(playerPosition);
-                Controller.GetRegisteredElements().Each(x => { x.Value.Enabled = false; });
+                Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait")).Each(x => { x.Value.Enabled = false; });
                 for(var i = 0; i < MyTowers.Count; i++)
+                {
                     if(Controller.TryGetElementByName($"bait{i + 1}", out var element))
                     {
                         element.Enabled = true;
                         element.color = C.PredictBaitColor.ToUint();
-                        element.thicc = 2f;
+                        element.thicc = 4f;
                         element.tether = true;
                         element.SetOffPosition(MyTowers[i].Position);
                     }
+                }
             }
 
             _lastPlayerPosition = playerPosition;
         }
 
         if(_isFirstTowerPhase || _isSecondTowerPhase)
-            Controller.GetRegisteredElements()
+        {
+            Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait"))
                 .Each(x => x.Value.color = GradientColor.Get(C.BaitColor1, C.BaitColor2).ToUint());
+        }
     }
+
+    bool AcCnt = false;
 
     public override void OnActionEffectEvent(ActionEffectSet set)
     {
+        if(set.Action?.RowId == 25577)
+        {
+            AcCnt = !AcCnt;
+            if(MeteorBaitPath.Count > 0 && AcCnt)
+            {
+                MeteorBaitPath.RemoveAt(0);
+            }
+        }
         if(!_isStart)
+        {
             return;
+        }
 
-        if(set.Action == null) return;
+        if(set.Action == null)
+        {
+            return;
+        }
 
         if(set.Action.Value.RowId == 25575)
         {
             _isFirstTowerPhase = true;
-            var position = Player.Position.ToVector2();
+            var position = BasePlayer.Position.ToVector2();
             SetTowers(position);
 
-            Controller.GetRegisteredElements().Each(x => x.Value.Enabled = false);
-            for(var i = 0; i < MyTowers.Count; i++) SetOffPosition($"bait{i + 1}", MyTowers[i].Position);
+            Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait")).Each(x => x.Value.Enabled = false);
+            for(var i = 0; i < MyTowers.Count; i++)
+            {
+                SetOffPosition($"bait{i + 1}", MyTowers[i].Position);
+            }
         }
 
         if(set.Action.Value.RowId == 29564)
         {
             _isFirstTowerPhase = false;
             _isSecondTowerPhase = true;
-            Controller.GetRegisteredElements().Each(x => x.Value.Enabled = false);
+            Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("bait")).Each(x => x.Value.Enabled = false);
             if(!_shouldPrioritizeOuterTower)
             {
                 const float innerOffset = 3f;
@@ -298,7 +420,6 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
                     SpreadDirection.West => new Vector3(100 - outerOffset, 0f, 100f - outerOffset),
                     _ => Vector3.Zero
                 };
-
                 SetOffPosition("bait1", innerOffsetPosition);
                 SetOffPosition("bait2", outerOffsetPosition);
             }
@@ -312,8 +433,27 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
                     SpreadDirection.West => new Vector3(81f, 0f, 100f),
                     _ => Vector3.Zero
                 };
+                if(BasePlayer.StatusList.Any(s => s.StatusId == 562))
+                {
+                    offsetPosition = _fixedSpreadDirection switch
+                    {
+                        SpreadDirection.West => new Vector3(119f, 0f, 100f),
+                        SpreadDirection.South => new Vector3(100f, 0f, 81f),
+                        SpreadDirection.North => new Vector3(100f, 0f, 119f),
+                        SpreadDirection.East => new Vector3(81f, 0f, 100f),
+                        _ => Vector3.Zero
+                    };
+                    Controller.Schedule(() =>
+                    {
+                        SetOffPosition("bait1", offsetPosition);
+                    }, 7000);
+                }
+                else
+                {
 
-                SetOffPosition("bait1", offsetPosition);
+                    SetOffPosition("bait1", offsetPosition);
+                }
+
             }
         }
     }
@@ -332,7 +472,183 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
         return null;
     }
 
-    public override void OnSettingsDraw()
+    private unsafe void ProcessKnockback()
+    {
+        if(Controller.Scene == 4 && Player.DistanceTo(new Vector3(100, 0, 100)) > 12f)
+        {
+            if(Svc.Objects.OfType<IBattleNpc>().Any(x => x.IsCasting(25308) && x.CurrentCastTime > 0.5f))
+            {
+                if(EzThrottler.Throttle(GenericHelpers.GetCallStackID(), 200))
+                {
+                    var action = BasePlayer.GetJob().IsDom() ? 7559u : 7548u;
+                    if(Svc.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat])
+                    {
+                        if(ActionManager.Instance()->GetActionStatus(ActionType.Action, action) == 0)
+                        {
+                            Chat.ExecuteAction(action);
+                        }
+                    }
+                    else
+                    {
+                        DuoLog.Information($"Would use {ExcelActionHelper.GetActionName(action)}");
+                    }
+                }
+            }
+        }
+    }
+
+    List<Vector2> MeteorBaitPath = [];
+
+    private void CalculatePath()
+    {
+        if(BasePlayer.StatusList.Any(s => s.StatusId == 562 && s.RemainingTime >= 12))
+        {
+            var opponent = Svc.Objects.OfType<IPlayerCharacter>().FirstOrDefault(x => x.StatusList.Any(s => s.StatusId == 562) && !x.AddressEquals(BasePlayer));
+            if(opponent == null)
+            {
+                return;
+            }
+
+            var myTower = Svc.Objects.OfType<IBattleNpc>().FirstOrDefault(x => x.IsCasting(29564) && Vector2.Distance(BasePlayer.Position.ToVector2(), x.Position.ToVector2()) <= 3f);
+            var opponentTower = Svc.Objects.OfType<IBattleNpc>().FirstOrDefault(x => x.IsCasting(29564) && Vector2.Distance(opponent.Position.ToVector2(), x.Position.ToVector2()) <= 3f);
+            if(myTower == null || opponentTower == null)
+            {
+                return;
+            }
+            MeteorBaitPath = GetArcPath(myTower.Position.ToVector2(), opponentTower.Position.ToVector2(), 20f, clockwise:false);
+        }
+    }
+
+    public static List<Vector2> GetArcPath(Vector2 start, Vector2 end, float radius, int segments = 7, bool clockwise = true, Vector2 center = default)
+    {
+        if(center == default)
+        {
+            center = new Vector2(100f, 100f);
+        }
+
+        const float TwoPi = MathF.PI * 2f;
+        static float NormalizeAngle(float a, float twoPi) => ((a % twoPi) + twoPi) % twoPi;
+
+        var startAngle = NormalizeAngle(MathF.Atan2(start.Y - center.Y, start.X - center.X), TwoPi);
+        var endAngle = NormalizeAngle(MathF.Atan2(end.Y - center.Y, end.X - center.X), TwoPi);
+        float delta;
+        if(clockwise)
+        {
+            delta = startAngle - endAngle;
+            if(delta < 0f)
+            {
+                delta += TwoPi;
+            }
+
+            delta = -delta;
+        }
+        else
+        {
+            delta = endAngle - startAngle;
+            if(delta < 0f)
+            {
+                delta += TwoPi;
+            }
+        }
+
+        var path = new List<Vector2>(segments + 1);
+        for(var i = 0; i <= segments; i++)
+        {
+            var t = (float)i / segments;
+            var angle = startAngle + (delta * t);
+            path.Add(center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius));
+        }
+
+        return path;
+    }
+
+    private unsafe void ProcessSwap()
+    {
+        var e = Controller.GetElementByName("AdjustCall")!;
+        e.Enabled = false;
+        if(!C.ResolveSwaps)
+        {
+            return;
+        }
+
+        var remTime = Controller.GetPartyMembers().Select(x => x.StatusList.FirstOrDefault(s => s.StatusId == 562)).Where(x => x != null).Select(x => x.RemainingTime).FirstOrDefault();
+
+
+        if(Controller.Scene == 4 && remTime.InRange(16f, 25f))
+        {
+            var north = new Vector3(100.000f, 0, 90.500f); //radius = 7
+            var south = new Vector3(100.000f, 0, 109.500f);
+            var east = new Vector3(109.500f, 0, 100f);
+            var west = new Vector3(90.500f, 0, 100f);
+            var isMeDps = BasePlayer.GetJob().IsDps();
+            var isMeteorDps = Controller.GetPartyMembers().Any(x => x.GetJob().IsDps() == isMeDps && x.StatusList.Any(s => s.StatusId == 562));
+
+            if(isMeDps == isMeteorDps && !BasePlayer.StatusList.Any(s => s.StatusId == 562))
+            {
+                int countPlayersWithMeteor(Vector3 where)
+                {
+                    return Controller.GetPartyMembers().Where(x => x.GetJob().IsDps() == isMeDps && Vector3.Distance(where, x.Position) < 7f && x.StatusList.Any(s => s.StatusId == 562)).Count();
+                }
+                int countPlayersWithoutMeteor(Vector3 where)
+                {
+                    return Controller.GetPartyMembers().Where(x => x.GetJob().IsDps() == isMeDps && Vector3.Distance(where, x.Position) < 7f && !x.StatusList.Any(s => s.StatusId == 562)).Count();
+                }
+                int countPlayers(Vector3 where)
+                {
+                    return Controller.GetPartyMembers().Where(x => x.GetJob().IsDps() == isMeDps && Vector3.Distance(where, x.Position) < 7f).Count();
+                }
+
+                Vector3 playersPosition;
+                Vector3 firstPrioritySwapPosition;
+                Vector3 secondPioritySwapPosition;
+
+                if(C.DefaultPosition == CardinalDirection.North)
+                {
+                    playersPosition = north;
+                    firstPrioritySwapPosition = C.SwapPriorityPosition == CardinalDirection.East ? east : west;
+                    secondPioritySwapPosition = C.SwapPriorityPosition != CardinalDirection.East ? east : west;
+                }
+                else if(C.DefaultPosition == CardinalDirection.South)
+                {
+                    playersPosition = south;
+                    firstPrioritySwapPosition = C.SwapPriorityPosition == CardinalDirection.East ? east : west;
+                    secondPioritySwapPosition = C.SwapPriorityPosition != CardinalDirection.East ? east : west;
+                }
+                else if(C.DefaultPosition == CardinalDirection.East)
+                {
+                    playersPosition = east;
+                    firstPrioritySwapPosition = C.SwapPriorityPosition == CardinalDirection.North ? north : south;
+                    secondPioritySwapPosition = C.SwapPriorityPosition != CardinalDirection.North ? north : south;
+                }
+                else if(C.DefaultPosition == CardinalDirection.West)
+                {
+                    playersPosition = west;
+                    firstPrioritySwapPosition = C.SwapPriorityPosition == CardinalDirection.North ? north : south;
+                    secondPioritySwapPosition = C.SwapPriorityPosition != CardinalDirection.North ? north : south;
+                }
+                else
+                {
+                    throw new ArgumentOutOfRangeException();
+                }
+
+                if(Player.DistanceTo(playersPosition) < 7f)
+                {
+                    if(countPlayersWithoutMeteor(firstPrioritySwapPosition) == 0)
+                    {
+                        e.Enabled = true;
+                        e.SetRefPosition(firstPrioritySwapPosition);
+                    }
+                    else if(countPlayersWithoutMeteor(secondPioritySwapPosition) == 0)
+                    {
+                        e.Enabled = true;
+                        e.SetRefPosition(secondPioritySwapPosition);
+                    }
+                }
+            }
+        }
+    }
+
+    public override unsafe void OnSettingsDraw()
     {
         ImGui.Text("Bait Color:");
         ImGuiComponents.HelpMarker(
@@ -347,8 +663,21 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
         ImGui.ColorEdit4("Color", ref C.PredictBaitColor, ImGuiColorEditFlags.NoInputs);
         ImGui.Unindent();
 
+        ImGui.Checkbox("Resolve swaps", ref C.ResolveSwaps);
+        if(C.ResolveSwaps)
+        {
+            ImGui.SetNextItemWidth(200f);
+            ImGuiEx.EnumCombo("Your default position", ref C.DefaultPosition);
+            ImGui.SetNextItemWidth(200f);
+            ImGuiEx.EnumCombo("Your position for swap if both east and must swap", ref C.SwapPriorityPosition);
+        }
+        ImGui.Checkbox("Auto-use knockback during meteors", ref C.Knockback);
+
         if(ImGui.CollapsingHeader("Debug"))
         {
+            ImGuiEx.Text($"MeteorBaitPath: {MeteorBaitPath.Print("\n")}");
+            var action = BasePlayer.GetJob().IsDom() ? 7559u : 7548u;
+            ImGuiEx.Text($"{ActionManager.Instance()->GetActionStatus(ActionType.Action, action)}");
             ImGui.Text("Inner");
             foreach(var tower in _innerTowers)
             {
@@ -406,5 +735,9 @@ public class P2_Sanctity_Of_The_Ward_Second : SplatoonScript
         public Vector4 BaitColor1 = 0xFFFF00FF.ToVector4();
         public Vector4 BaitColor2 = 0xFFFFFF00.ToVector4();
         public Vector4 PredictBaitColor = EColor.Red;
+        public bool ResolveSwaps = false;
+        public bool Knockback = true;
+        public CardinalDirection DefaultPosition = CardinalDirection.South;
+        public CardinalDirection SwapPriorityPosition = CardinalDirection.East;
     }
 }

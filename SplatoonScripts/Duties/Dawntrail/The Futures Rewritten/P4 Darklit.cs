@@ -7,7 +7,7 @@ using ECommons.GameFunctions;
 using ECommons.GameHelpers;
 using ECommons.Hooks.ActionEffectTypes;
 using ECommons.ImGuiMethods;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using Splatoon;
 using Splatoon.SplatoonScripting;
 using Splatoon.SplatoonScripting.Priority;
@@ -15,6 +15,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using ECommons.Logging;
+using static Splatoon.Splatoon;
+
+using ECommons.DalamudServices.Legacy;
+using Splatoon.Memory;
+using TerraFX.Interop.Windows;
 
 namespace SplatoonScriptsOfficial.Duties.Dawntrail.The_Futures_Rewritten;
 
@@ -50,11 +56,11 @@ public class P4_Darklit : SplatoonScript
 
     private State _state = State.None;
     public override HashSet<uint>? ValidTerritories => [1238];
-    public override Metadata? Metadata => new(4, "Garume");
+    public override Metadata Metadata => new(7, "Garume, NightmareXIV");
     private Config C => Controller.GetConfig<Config>();
 
     private IBattleChara? DarkGirl => Svc.Objects.Where(o => o.IsTargetable)
-        .FirstOrDefault(o => o.DataId == 0x45AB) as IBattleChara;
+        .FirstOrDefault(o => o.BaseId == 0x45AB) as IBattleChara;
 
     public override void OnStartingCast(uint source, uint castId)
     {
@@ -146,6 +152,32 @@ public class P4_Darklit : SplatoonScript
             radius = 1f,
             thicc = 6f
         });
+
+        Controller.RegisterElementFromCode($"SpreadTetherNW", """
+            {"Name":"","refX":93.0,"refY":93.0,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadTetherNE", """
+            {"Name":"","refX":107.0,"refY":93.0,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadTetherSW", """
+            {"Name":"","refX":93.0,"refY":107.0,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadTetherSE", """
+            {"Name":"","refX":107.0,"refY":107.0,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+
+        Controller.RegisterElementFromCode($"SpreadNontetherNW", """
+            {"Name":"","refX":84.5,"refY":89.5,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadNontetherNE", """
+            {"Name":"","refX":115.5,"refY":89.5,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadNontetherSW", """
+            {"Name":"","refX":85.0,"refY":110.5,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
+        Controller.RegisterElementFromCode($"SpreadNontetherSE", """
+            {"Name":"","refX":115.0,"refY":110.5,"radius":1.0,"Filled":false,"fillIntensity":0.5,"thicc":5.0,"tether":true,"overlayText":"<<< Spread >>>"}
+            """);
     }
 
     public override void OnActionEffectEvent(ActionEffectSet set)
@@ -178,10 +210,11 @@ public class P4_Darklit : SplatoonScript
         if(_state != State.Start || source.GetObject() is not IPlayerCharacter sourcePlayer ||
             target.GetObject() is not IPlayerCharacter targetPlayer) return;
         var priority = C.PriorityData.GetPlayers(x => true).IndexOf(x => x.Name == sourcePlayer.Name.ToString());
+        PluginLog.Information($"Name: {sourcePlayer.Name.ToString()} | {C.PriorityData.GetPlayers(x => true).Select(x => x.Name).Print()}");
         _players[source] = new PlayerData
         {
             Name = sourcePlayer.Name.ToString(),
-            IsInkling = true,
+            IsTether = true,
             LinkToRole = targetPlayer.GetRole() == CombatRole.DPS ? Role.Dps : Role.TankAndHealer,
             Id = source,
             LinkTo = target,
@@ -194,10 +227,11 @@ public class P4_Darklit : SplatoonScript
         {
             var otherPlayers = FakeParty.Get().Where(x => !_players.ContainsKey(x.GameObjectId)).ToList();
             foreach(var otherPlayer in otherPlayers)
+            {
                 _players[otherPlayer.GameObjectId] = new PlayerData
                 {
                     Name = otherPlayer.Name.ToString(),
-                    IsInkling = false,
+                    IsTether = false,
                     LinkToRole = otherPlayer.GetRole() == CombatRole.DPS ? Role.Dps : Role.TankAndHealer,
                     Id = otherPlayer.GameObjectId,
                     Role = otherPlayer.GetRole() == CombatRole.DPS ? Role.Dps : Role.TankAndHealer,
@@ -205,13 +239,27 @@ public class P4_Darklit : SplatoonScript
                         .IndexOf(x => x.Name == otherPlayer.Name.ToString()),
                     HasWater = otherPlayer.StatusList.Any(x => x.StatusId == WaterId)
                 };
+            }
+            if(C.GreedyCaster)
+            {
+                var players = C.GreedyCasterPrio.GetPlayers(x => otherPlayers.Any(p => p.AddressEquals(x.IGameObject)))?.ToArray();
+                if(players != null && players.Length == 2)
+                {
+                    var player1 = _players[players[0].IGameObject.EntityId];
+                    var player2 = _players[players[1].IGameObject.EntityId];
+                    PluginLog.Debug($"Swapping prio between {player1.Name}/{player1.Priority} and {player2.Name}/{player2.Priority}");
+                    (player1.Priority, player2.Priority) = (player2.Priority, player1.Priority);
+                    PluginLog.Debug($"New prio {player1.Name}/{player1.Priority} and {player2.Name}/{player2.Priority}");
+                }
+            }
             if(C.Mode == Mode.Vertical)
             {
-                var left = _players.Values.Where(x => x is { Priority: < 4, IsInkling: true })
+                PluginLog.Debug("Vertical");
+                var left = _players.Values.Where(x => x is { Priority: < 4, IsTether: true })
                     .OrderBy(x => x.Priority).ToList();
-                var right = _players.Values.Where(x => x is { Priority: >= 4, IsInkling: true })
+                var right = _players.Values.Where(x => x is { Priority: >= 4, IsTether: true })
                     .OrderBy(x => x.Priority).ToList();
-                var isSameRole = _players.Where(x => x.Value.IsInkling)
+                var isSameRole = _players.Where(x => x.Value.IsTether)
                     .Any(player => player.Value.Role == player.Value.LinkToRole);
 
                 if((_players[left[0].LinkTo].Name == right[0].Name ||
@@ -261,9 +309,9 @@ public class P4_Darklit : SplatoonScript
                         throw new ArgumentOutOfRangeException();
                 }
 
-                var otherLeft = _players.Values.Where(x => x is { Priority: < 4, IsInkling: false })
+                var otherLeft = _players.Values.Where(x => x is { Priority: < 4, IsTether: false })
                     .OrderBy(x => x.Priority).ToList();
-                var otherRight = _players.Values.Where(x => x is { Priority: >= 4, IsInkling: false })
+                var otherRight = _players.Values.Where(x => x is { Priority: >= 4, IsTether: false })
                     .OrderBy(x => x.Priority).ToList();
                 _players[otherLeft[0].Id].Direction = Direction.NorthWest;
                 _players[otherRight[0].Id].Direction = Direction.NorthEast;
@@ -272,11 +320,12 @@ public class P4_Darklit : SplatoonScript
             }
             else
             {
-                var up = _players.Values.Where(x => x is { Priority: < 4, IsInkling: true })
+                PluginLog.Debug("Horizontal");
+                var up = _players.Values.Where(x => x is { Priority: < 4, IsTether: true })
                     .OrderBy(x => x.Priority).ToList();
-                var down = _players.Values.Where(x => x is { Priority: >= 4, IsInkling: true })
+                var down = _players.Values.Where(x => x is { Priority: >= 4, IsTether: true })
                     .OrderBy(x => x.Priority).ToList();
-                var isSameRole = _players.Where(x => x.Value.IsInkling)
+                var isSameRole = _players.Where(x => x.Value.IsTether)
                     .Any(player => player.Value.Role == player.Value.LinkToRole);
 
                 if((_players[up[0].LinkTo].Name == down[0].Name ||
@@ -326,9 +375,9 @@ public class P4_Darklit : SplatoonScript
                         throw new ArgumentOutOfRangeException();
                 }
 
-                var otherUp = _players.Values.Where(x => x is { Priority: < 4, IsInkling: false })
+                var otherUp = _players.Values.Where(x => x is { Priority: < 4, IsTether: false })
                     .OrderBy(x => x.Priority).ToList();
-                var otherDown = _players.Values.Where(x => x is { Priority: >= 4, IsInkling: false })
+                var otherDown = _players.Values.Where(x => x is { Priority: >= 4, IsTether: false })
                     .OrderBy(x => x.Priority).ToList();
                 _players[otherUp[0].Id].Direction = Direction.NorthWest;
                 _players[otherUp[1].Id].Direction = Direction.NorthEast;
@@ -338,11 +387,11 @@ public class P4_Darklit : SplatoonScript
 
 
             var noTetherAndHasWater =
-                _players.Values.Where(x => x is { IsInkling: false, HasWater: true }).ToList();
+                _players.Values.Where(x => x is { IsTether: false, HasWater: true }).ToList();
             if(noTetherAndHasWater.Count == 1)
             {
                 var player = noTetherAndHasWater.First();
-                var otherPlayer = _players.Values.First(x => x is { IsInkling: true, HasWater: true });
+                var otherPlayer = _players.Values.First(x => x is { IsTether: true, HasWater: true });
                 var playerAboutDirection = player.Direction switch
                 {
                     Direction.North => Direction.North,
@@ -377,15 +426,46 @@ public class P4_Darklit : SplatoonScript
 
     public override void OnUpdate()
     {
+        Controller.GetRegisteredElements().Where(x => x.Key.StartsWith("Spread")).Each(x => x.Value.Enabled = false);
         if(_state is State.None or State.End)
         {
             Controller.GetRegisteredElements().Each(x => x.Value.Enabled = false);
             return;
         }
 
+        if(C.EnableSpotTether && Svc.Objects.OfType<IBattleNpc>().Any(x => x.IsCasting(40288)))
+        {
+            var myData = this._players.First(x => x.Key == BasePlayer.GameObjectId);
+            Element? e = null;
+            if(myData.Value.IsTether)
+            {
+                var isWest = this._players.Where(x => x.Value.IsTether && x.Value.Direction == myData.Value.Direction).OrderBy(x => x.Value.Priority).First().Key == BasePlayer.GameObjectId;
+                if(isWest)
+                {
+                    e = Controller.GetElementByName(myData.Value.Direction == Direction.North ? "SpreadTetherNW" : "SpreadTetherSW");
+                }
+                else
+                {
+                    e = Controller.GetElementByName(myData.Value.Direction == Direction.North ? "SpreadTetherNE" : "SpreadTetherSE");
+                }
+            }
+            else
+            {
+                string element = "SpreadNontether" + myData.Value.Direction.ToString().Where(x => Char.IsUpper(x)).Print("");
+                //PluginLog.Information($"{element}");
+                e = Controller.GetElementByName(element);
+            }
+            if(e != null)
+            {
+                e.Enabled = true;
+                e.color = Controller.AttentionColor;
+                e.tether = true;
+            }
+        }
+
         if(_state == State.Tower)
         {
-            var myDirection = _players.Values.First(x => x.Name == Player.Name).Direction;
+            var myDirection = _players.Values.First(x => x.Name == BasePlayer.Name?.ToString()).Direction;
             foreach(var direction in Enum.GetValues<Direction>())
                 if(Controller.TryGetElementByName(direction.ToString(), out var element))
                 {
@@ -405,7 +485,7 @@ public class P4_Darklit : SplatoonScript
         }
         else if(_state == State.Stack)
         {
-            var myDirection = _players.Values.First(x => x.Name == Player.Name).Direction;
+            var myDirection = _players.Values.First(x => x.Name == BasePlayer?.Name.ToString()).Direction;
             var elementName = myDirection switch
             {
                 Direction.North => "StackBaitNorth",
@@ -468,6 +548,14 @@ public class P4_Darklit : SplatoonScript
             C.PriorityData.Draw();
             ImGuiEx.EnumCombo("Box Swap Type", ref C.BoxSwapType);
             ImGuiEx.EnumCombo("Hourglass Swap Type", ref C.HourglassSwapType);
+            ImGui.Checkbox("Fixed non-tether swap (NAUR)", ref C.GreedyCaster);
+            ImGuiEx.HelpMarker($"When these two players have tether, swap their bait positions");
+            if(C.GreedyCaster)
+            {
+                ImGui.Indent();
+                C.GreedyCasterPrio.Draw();
+                ImGui.Unindent();
+            }
             ImGui.Checkbox("Show Other", ref C.ShowOther);
             ImGui.Separator();
             ImGui.Text("Tank Settings");
@@ -475,6 +563,8 @@ public class P4_Darklit : SplatoonScript
             ImGui.Checkbox("Show Tank 1st Bait Guide", ref C.ShowTank1stBait);
             ImGui.Checkbox("Show Tank 2nd Bait Guide", ref C.ShowTank2ndBait);
             ImGui.Unindent();
+
+            ImGui.Checkbox("(new) Enable experimental spirit taker spot", ref C.EnableSpotTether);
         }
 
         if(ImGuiEx.CollapsingHeader("Debug"))
@@ -486,7 +576,7 @@ public class P4_Darklit : SplatoonScript
                 new("Player Name", () => ImGuiEx.Text(x.Value.Name)),
                 new("Direction", () => ImGuiEx.Text(x.Value.Direction.ToString())),
                 new("ID", () => ImGuiEx.Text(x.Value.Id.ToString())),
-                new("Is Inkling", () => ImGuiEx.Text(x.Value.IsInkling.ToString())),
+                new("Is Inkling", () => ImGuiEx.Text(x.Value.IsTether.ToString())),
                 new("Link To", () => ImGuiEx.Text(x.Value.LinkTo.ToString())),
                 new("Link To Role", () => ImGuiEx.Text(x.Value.LinkToRole.ToString())),
                 new("Role", () => ImGuiEx.Text(x.Value.Role.ToString())),
@@ -538,7 +628,7 @@ public class P4_Darklit : SplatoonScript
         public Direction Direction;
         public bool HasWater;
         public ulong Id;
-        public bool IsInkling;
+        public bool IsTether;
         public ulong LinkTo;
         public Role LinkToRole;
         public string Name;
@@ -548,6 +638,7 @@ public class P4_Darklit : SplatoonScript
 
     public class Config : IEzConfig
     {
+        public bool EnableSpotTether = false;
         public Vector4 BaitColor1 = 0xFFFF00FF.ToVector4();
         public Vector4 BaitColor2 = 0xFFFFFF00.ToVector4();
         public BoxSwapType BoxSwapType = BoxSwapType.NorthWestAndSouthWest;
@@ -557,5 +648,25 @@ public class P4_Darklit : SplatoonScript
         public bool ShowOther = true;
         public bool ShowTank1stBait;
         public bool ShowTank2ndBait;
+        public bool GreedyCaster = false;
+        public Prio2 GreedyCasterPrio = new()
+        {
+            PriorityLists = [new() {
+                IsRole = true,
+                List = [new(){
+                    Role = RolePosition.R1,
+                },new(){
+                    Role = RolePosition.R2,
+                }]
+            }]
+        };
+    }
+
+    public class Prio2 : PriorityData
+    {
+        public override int GetNumPlayers()
+        {
+            return 2;
+        }
     }
 }

@@ -223,7 +223,7 @@ New frozen elements are created every refreeze interval.".Loc());
                 {
                     try
                     {
-                        layout.Triggers = JsonConvert.DeserializeObject<List<Trigger>>(ImGui.GetClipboardText());
+                        layout.Triggers = JsonConvert.DeserializeObject<List<Trigger>>(ImGui.GetClipboardText()).PrepareImportedTriggers();
                     }
                     catch(Exception e)
                     {
@@ -238,7 +238,7 @@ New frozen elements are created every refreeze interval.".Loc());
                 {
                     try
                     {
-                        var newTriggers = JsonConvert.DeserializeObject<List<Trigger>>(ImGui.GetClipboardText());
+                        var newTriggers = JsonConvert.DeserializeObject<List<Trigger>>(ImGui.GetClipboardText()).PrepareImportedTriggers();
                         foreach(var t in newTriggers)
                         {
                             layout.Triggers.Add(t);

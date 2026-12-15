@@ -86,6 +86,36 @@ public class Layout
         return ElementsL;
     }
 
+    /// <summary>
+    /// 匯入的 JSON 明寫 <c>null</c> 時 Newtonsoft 會蓋掉欄位初始式；把集合與多語字串補回空的。
+    /// 匯入入口先呼叫這個再過 <c>Utils.IsValid</c>：沒補的 null 會讓存檔與每幀處理擲例外。
+    /// </summary>
+    internal void FillNullCollections()
+    {
+        InternationalName ??= new();
+        InternationalDescription ??= new();
+        ZoneLockH ??= [];
+        Scenes ??= [];
+        Subconfigurations ??= [];
+        Subconfigurations.RemoveAll(x => x == null);
+        foreach(var s in Subconfigurations)
+        {
+            s.Elements ??= [];
+            foreach(var e in s.Elements) e?.FillNullCollections();
+        }
+        JobLockH ??= [];
+        Triggers ??= [];
+        foreach(var t in Triggers)
+        {
+            if(t != null) t.MatchIntl ??= new();
+        }
+        ElementsL ??= [];
+        foreach(var e in ElementsL) e?.FillNullCollections();
+#pragma warning disable CS0612 // Type or member is obsolete
+        Elements ??= [];
+#pragma warning restore CS0612
+    }
+
     public bool ShouldSerializeJobLockH() => JobLockH.Count > 0;
     public bool ShouldSerializeInternationalDescription() => !InternationalDescription.IsEmpty();
     public bool ShouldSerializeInternationalName() => !InternationalName.IsEmpty();
@@ -102,6 +132,6 @@ public class Layout
     public bool ShouldSerializeZoneLockH() => ZoneLockH.Count > 0;
     public bool ShouldSerializeTriggers() => UseTriggers && Triggers.Count > 0;
     public bool ShouldSerializeElements() => false;
-    public bool ShouldSerializeSubconfigurations() => Subconfigurations.Count != 0;
+    public bool ShouldSerializeSubconfigurations() => Subconfigurations.Count > 0;
     public bool ShouldSerializeSelectedSubconfigurationID() => ShouldSerializeSubconfigurations();
 }

@@ -14,6 +14,7 @@ public class Archive : IEzConfig
     {
         TypeNameHandling = TypeNameHandling.None,
         Formatting = Formatting.None,
+        ContractResolver = ConfigFileContractResolver.Instance,
     };
 
     public List<Layout> LayoutsL = [];

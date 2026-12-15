@@ -25,7 +25,7 @@ internal partial class CGui
         new NuiBuilder().Section("Logging and Web API", collapsible: false)
             .Widget(() =>
             {
-                ImGuiUtils.SizedText("Use web API".Loc(), WidthLayout);
+                ImGuiUtils.SizedText("Use web API".Loc(), FontScaledWidth(WidthLayout));
                 ImGui.SameLine();
                 if(ImGui.Checkbox("##usewebapi", ref p.Config.UseHttpServer))
                 {
@@ -48,7 +48,7 @@ internal partial class CGui
                 {
                     ImGuiEx.Text("Port: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(100f));
                     ImGui.DragInt("##webapiport", ref p.Config.port, float.Epsilon, 1, 65535);
                     if(ImGui.IsItemHovered())
                     {
@@ -56,14 +56,14 @@ internal partial class CGui
                     }
                     if(p.Config.port < 1 || p.Config.port > 65535) p.Config.port = 47774;
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100f);
+                    ImGui.SetNextItemWidth(FontScaledWidth(100f));
                     if(ImGui.Button("Default".Loc()))
                     {
                         p.Config.port = 47774;
                     }
                 }
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(250f);
+                ImGui.SetNextItemWidth(FontScaledWidth(250f));
                 if(ImGui.Button("Open web API guide".Loc()))
                 {
                     Utils.ProcessStart("https://github.com/PunishXIV/Splatoon#web-api-beta");
@@ -90,7 +90,7 @@ internal partial class CGui
                     if(ImGui.Selectable("Game language".Loc()))
                     {
                         P.Config.PluginLanguage = null;
-                        Localization.Init(GameLanguageString);
+                        Localization.Init("ChineseTraditional"); // TC fork: game language is zh-TW; keep in sync with startup default in Splatoon.cs
                     }
                     foreach(var x in GetAvaliableLanguages())
                     {
@@ -104,9 +104,9 @@ internal partial class CGui
                 }
                 ImGui.Checkbox("Localization logging".Loc(), ref Localization.Logging);
                 ImGui.SameLine();
-                if(ImGui.Button("Save entries: ??".Loc(P.Config.PluginLanguage ?? GameLanguageString)))
+                if(ImGui.Button("Save entries: ??".Loc(P.Config.PluginLanguage ?? "ChineseTraditional")))
                 {
-                    Localization.Save(P.Config.PluginLanguage ?? GameLanguageString);
+                    Localization.Save(P.Config.PluginLanguage ?? "ChineseTraditional");
                 }
                 ImGui.SameLine();
                 if(ImGui.Button("Rescan language files".Loc()))
@@ -128,12 +128,12 @@ internal partial class CGui
             {
                 ImGui.Checkbox("Disable script cache".Loc(), ref p.Config.DisableScriptCache);
                 var state = DalamudReflector.GetDtrEntryState(InfoBar.EntryName);
-                if(ImGui.Checkbox("Enable info bar priority indicator", ref state))
+                if(ImGui.Checkbox("Enable info bar priority indicator".Loc(), ref state))
                 {
                     DalamudReflector.SetDtrEntryState(InfoBar.EntryName, state);
                 }
-                ImGui.SetNextItemWidth(150f);
-                ImGuiEx.EnumCombo("Priority assignment auto-loading notification", ref P.Config.ScriptPriorityNotification);
+                ImGui.SetNextItemWidth(FontScaledWidth(150f));
+                ImGuiEx.EnumCombo("Priority assignment auto-loading notification".Loc(), ref P.Config.ScriptPriorityNotification, names: LocEnum.Names<PriorityInfoOption>());
                 ImGuiEx.TreeNodeCollapsingHeader("Preferred Role Assignments", () =>
                 {
                     ImGuiEx.Text($"Select role assignments that you would like to assigned to yourself via autofill function");
@@ -142,7 +142,7 @@ internal partial class CGui
                         var pref = P.Config.PreferredPositions.SafeSelect(j);
                         var name = PriorityPopupWindow.ConfiguredNames.SafeSelect(pref) ?? "No preferred position";
                         ImGui.PushID(j.ToString());
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(FontScaledWidth(150f));
                         if(ImGui.BeginCombo("##jselect", name, ImGuiComboFlags.HeightLarge))
                         {
                             foreach(var x in Enum.GetValues<RolePosition>())
@@ -157,7 +157,7 @@ internal partial class CGui
                         ImGui.SameLine();
                         if(ThreadLoadImageHandler.TryGetIconTextureWrap(j.GetIcon(), true, out var tex))
                         {
-                            ImGui.Image(tex.ImGuiHandle, new Vector2(ImGui.GetFrameHeight()));
+                            ImGui.Image(tex.Handle, new Vector2(ImGui.GetFrameHeight()));
                             ImGui.SameLine();
                         }
                         ImGuiEx.TextV(j.ToString());
@@ -243,7 +243,8 @@ internal partial class CGui
                 {
                     var index = i;
                     var f = P.Config.FileWatcherPathes[i];
-                    ImGuiEx.InputWithRightButtonsArea(() =>
+                    // 各列共用一個寬度鍵，與不給 id 時相同（右側只有一顆固定寬的按鈕）。
+                    ImGuiEx.InputWithRightButtonsArea("SplatoonFileWatcherPathRow", () =>
                     {
                         if(ImGui.InputTextWithHint("##path to folder" + index, "Path to folder...", ref f, 2000))
                         {
@@ -257,7 +258,7 @@ internal partial class CGui
                         }
                     });
                 }
-                ImGuiEx.LineCentered(() =>
+                ImGuiEx.LineCentered("SplatoonFileWatcherButtons", () =>
                 {
                     if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add New"))
                     {

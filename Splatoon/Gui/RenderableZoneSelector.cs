@@ -1,4 +1,5 @@
 ﻿using Dalamud.Interface.Windowing;
+using ECommons.LanguageHelpers;
 using ECommons.Reflection;
 using System;
 using System.Collections.Generic;
@@ -22,6 +23,10 @@ namespace Splatoon.Gui
 
         public override void PreDraw()
         {
+            // Dalamud Window 基底類別的 PreDraw() 負責推每視窗不透明度(標題列右鍵選單那個滑桿)。
+            // 覆寫而不呼叫 base 會讓那個內建功能對本視窗靜默半失效;base 的 push 要在最外層,
+            // 才能與 PostDraw 結尾的 base.PostDraw() 構成後進先出的成對 pop。
+            base.PreDraw();
             ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 0f);
             ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
             ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
@@ -136,13 +141,13 @@ namespace Splatoon.Gui
 
                         //ImGui.SetNextItemWidth(150f);
                         //ImGui.InputFloat("Transparency", ref r.Trans.ValidateRange(0.01f, 1f), 0.1f, 0.1f);
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("X", ref x, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Y", ref y, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Width", ref w, 1, 10)) upd = i;
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(150f.Scale());
                         if(ImGui.InputInt("Height", ref h, 1, 10)) upd = i;
                         if(w < 30) w = 30;
                         if(h < 30) h = 30;
@@ -151,7 +156,7 @@ namespace Splatoon.Gui
 
                         HandlePopupMenu();
                         ImGui.Separator();
-                        if(ImGui.Selectable("Delete this zone"))
+                        if(ImGui.Selectable("Delete this zone".Loc()))
                         {
                             toRem = i;
                             //DuoLog.Information($"to remove: {toRem} ({i})");
@@ -185,6 +190,7 @@ namespace Splatoon.Gui
                 //DuoLog.Information($"removing: {toRem}");
             }
             ImGui.PopStyleVar(2);
+            base.PostDraw();
         }
 
         public override void Draw()
@@ -221,7 +227,7 @@ namespace Splatoon.Gui
 
         private void HandlePopupMenu()
         {
-            if(ImGui.Selectable("Add new zone"))
+            if(ImGui.Selectable("Add new zone".Loc()))
             {
                 P.Config.RenderableZones.Add(new(100, 100, 300, 300));
             }
@@ -231,7 +237,7 @@ namespace Splatoon.Gui
                 if(ImGui.Selectable($"Select zone {i}")) bringToFront = i;
             }
             ImGui.Separator();
-            if(ImGui.Selectable("Save configuration and exit"))
+            if(ImGui.Selectable("Save configuration and exit".Loc()))
             {
                 IsOpen = false;
                 P.Config.Save();

@@ -12,11 +12,37 @@ internal unsafe class DirectX11Scene : IDisposable
     private int uid = 0;
     private DateTime lastErrorLogTime = DateTime.MinValue;
     private DirectX11Renderer DirectX11Renderer;
+
+    private bool vfxInitialized;
+
+    /// <summary>False when the game's VFX functions could not be resolved; filled shapes are then always drawn with DirectX.</summary>
+    internal bool VfxAvailable => vfxInitialized && PictoService.VfxAvailable;
+
     public DirectX11Scene(DirectX11Renderer dx11renderer)
     {
         DirectX11Renderer = dx11renderer;
         Svc.PluginInterface.UiBuilder.Draw += Draw;
-        PictoService.Initialize(Svc.PluginInterface);//, () => S.VbmCamera.ViewProj);
+        try
+        {
+            PictoService.InitializeDxRenderer(Svc.PluginInterface);
+        }
+        catch
+        {
+            // The caller drops this instance when the constructor throws; don't leave its Draw subscribed.
+            Svc.PluginInterface.UiBuilder.Draw -= Draw;
+            throw;
+        }
+        try
+        {
+            // Does not throw on a missing VFX signature: Pictomancy logs which ones and reports VfxAvailable = false.
+            PictoService.InitializeVfxRenderer(Svc.PluginInterface);
+            vfxInitialized = true;
+        }
+        catch(Exception e)
+        {
+            // VFX rendering is optional; no failure in it may take the whole DirectX11 renderer down.
+            PluginLog.Warning($"[DirectX11] VFX rendering failed to initialize, filled shapes will use DirectX drawing instead: {e.Message}");
+        }
     }
 
     public void Dispose()
@@ -35,7 +61,7 @@ internal unsafe class DirectX11Scene : IDisposable
             // Draw pre-rendered pictomancy texture with shapes and strokes.
             if(texture.HasValue)
             {
-                ImGui.GetWindowDrawList().AddImage((nint)texture?.TextureId, ImGuiHelpers.MainViewport.Pos, ImGuiHelpers.MainViewport.Pos + new Vector2((float)texture?.Width, (float)texture?.Height));
+                ImGui.GetWindowDrawList().AddImage(texture.Value.TextureId, ImGuiHelpers.MainViewport.Pos, ImGuiHelpers.MainViewport.Pos + new Vector2((float)texture?.Width, (float)texture?.Height));
             }
 
             // Draw dots and text last because they are most critical to be legible.
@@ -147,7 +173,7 @@ internal unsafe class DirectX11Scene : IDisposable
     {
         if (fan.style.filled)
         {
-            if (!P.Config.UseVfxRendering || !PictoService.VfxRenderer.AddFan(fan.id, fan.origin, fan.innerRadius, fan.outerRadius, fan.angleMin, fan.angleMax, fan.style.originFillColor.AlphaDXToVFX()))
+            if (!P.Config.UseVfxRendering || !VfxAvailable || !PictoService.VfxRenderer.AddFan(fan.id, fan.origin, fan.innerRadius, fan.outerRadius, fan.angleMin, fan.angleMax, fan.style.originFillColor.AlphaDXToVFX()))
                 drawList.AddFanFilled(
                     fan.origin,
                     fan.innerRadius,
@@ -229,7 +255,7 @@ internal unsafe class DirectX11Scene : IDisposable
         else
         {
             if (line.style.filled)
-                if (P.Config.UseVfxRendering)
+                if (P.Config.UseVfxRendering && VfxAvailable)
                     PictoService.VfxRenderer.AddLine(
                         line.id,
                         line.start,
@@ -289,19 +315,23 @@ internal unsafe class DirectX11Scene : IDisposable
 
     public void DrawText(DisplayObjectText e, Vector2 pos)
     {
-        var scaled = e.fscale != 1f;
-        var size = scaled ? ImGui.CalcTextSize(e.text) * e.fscale : ImGui.CalcTextSize(e.text);
+        var font = OverlayFont.For(e.fscale, out var windowScale);
+        // Pushed before measuring so the child is sized for the glyphs actually drawn; popped after every other pop.
+        using var pushedFont = font?.Push();
+        var scaled = windowScale != 1f;
+        var size = scaled ? ImGui.CalcTextSize(e.text) * windowScale : ImGui.CalcTextSize(e.text);
         size = new Vector2(size.X + 10f, size.Y + 10f);
         ImGui.SetNextWindowPos(new Vector2(pos.X - size.X / 2, pos.Y - size.Y / 2));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(5, 5));
         ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 10f);
         ImGui.PushStyleColor(ImGuiCol.ChildBg, ImGui.ColorConvertU32ToFloat4(e.bgcolor));
-        ImGui.BeginChild("##child" + e.text + ++uid, size, false,
+        // Interpolated straight into ImGui's UTF-8 buffer: same id bytes as "##child" + text + uid, without a new string per text per frame.
+        ImGui.BeginChild($"##child{e.text.AsSpan()}{++uid}", size, false,
             ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav
             | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding
             | ImGuiWindowFlags.NoFocusOnAppearing);
         ImGui.PushStyleColor(ImGuiCol.Text, e.fgcolor);
-        if(scaled) ImGui.SetWindowFontScale(e.fscale);
+        if(scaled) ImGui.SetWindowFontScale(windowScale);
         ImGuiEx.Text(e.text);
         if(scaled) ImGui.SetWindowFontScale(1f);
         ImGui.PopStyleColor();

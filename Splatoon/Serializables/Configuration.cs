@@ -24,6 +24,7 @@ internal class Configuration : IEzConfig
         TypeNameHandling = TypeNameHandling.None,
         Formatting = Formatting.None,
         ObjectCreationHandling = ObjectCreationHandling.Replace,
+        ContractResolver = ConfigFileContractResolver.Instance,
     };
 
     public int Version { get; set; } = 2;
@@ -79,6 +80,10 @@ internal class Configuration : IEzConfig
     public bool AutoClipNativeUI = true;
     public bool RenderableZonesValid = false;
     public bool SplatoonLowerZ = false;
+    /// <summary>All overlay text is drawn at element scale × this. 1 = unchanged; same field name as upstream.</summary>
+    public float OverlayFontScale = 1f;
+    /// <summary>Enlarged overlay text uses a font built at that size instead of a stretched default font.</summary>
+    public bool OverlayFontSharp = true;
     public int ElementMinFillAlpha = 0;
     public int ElementMaxFillAlpha = 255;
     public int MaxAlpha = 0xFF;
@@ -101,6 +106,20 @@ internal class Configuration : IEzConfig
     public List<string> DisabledGroups = [];
     public List<Page> TranslatorPages = [];
     public NightmareUIState NightmareUIState = new();
+
+    // ---- 注意色 / 注意視窗 ----
+    // 全部沿用上游預設值。腳本沒有呼叫 Controller.DisplayAttentionWindowLine 時,
+    // 注意視窗的佇列恆為空 => 視窗不會出現,所以這些欄位對既有使用者是零行為變化。
+    public AttentionColorType AttentionColorType = AttentionColorType.Rainbow;
+    public Vector4 AttentionColor1 = EColor.RedBright;
+    public Vector4 AttentionColor2 = EColor.YellowBright;
+    public float AttentionColorCycle = 2f;
+    public float AttentionFontSize = 1f;
+    public WindowBasePosition AttentionBasePositionX = WindowBasePosition.Middle;
+    public WindowBasePosition AttentionBasePositionY = WindowBasePosition.Start;
+    public Vector2 AttentionBaseOffset = default;
+    public bool AttentionNoAnimate = false;
+    public HashSet<string> DisabledAttentionWindowScripts = [];
 
     public uint ClampFillColorAlpha(uint fillColor)
     {
@@ -176,11 +195,13 @@ internal class Configuration : IEzConfig
         {
             ZipSemaphore.Release();
             LogErrorAndNotify(e, "Could not find configuration to backup.");
+            return false;
         }
         catch(Exception e)
         {
             ZipSemaphore.Release();
             LogErrorAndNotify(e, "Failed to create a backup:\n" + e.Message);
+            return false;
         }
         Task.Run(new Action(delegate
         {
@@ -195,6 +216,15 @@ internal class Configuration : IEzConfig
                 catch(Exception e)
                 {
                     e.Log();
+                }
+                try
+                {
+                    var removed = PruneBackups(Path.GetDirectoryName(bkpFile), bkpFile);
+                    if(removed > 0) PluginLog.Information($"[Backup] 只保留最近 {BackupKeepCount} 份設定備份，已刪除較舊的 {removed} 份");
+                }
+                catch(Exception e)
+                {
+                    e.LogWarning();
                 }
                 plugin.tickScheduler.Enqueue(delegate
                 {
@@ -212,5 +242,32 @@ internal class Configuration : IEzConfig
             ZipSemaphore.Release();
         }));
         return true;
+    }
+
+    private const int BackupKeepCount = 20;
+    private static readonly System.Text.RegularExpressions.Regex BackupNameRegex = new(@"^Backup\.\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}-\d{7}(-update-)?\.zip$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>只動檔名符合 Backup() 命名的 zip；依修改時間保留最新 BackupKeepCount 份（含剛建立的 justCreated），回傳刪除份數。</summary>
+    private static int PruneBackups(string dir, string justCreated)
+    {
+        var justCreatedFull = Path.GetFullPath(justCreated);
+        var older = new DirectoryInfo(dir).GetFiles("Backup.*.zip", SearchOption.TopDirectoryOnly)
+            .Where(f => BackupNameRegex.IsMatch(f.Name) && !string.Equals(f.FullName, justCreatedFull, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Skip(BackupKeepCount - 1);
+        var removed = 0;
+        foreach(var f in older)
+        {
+            try
+            {
+                f.Delete();
+                removed++;
+            }
+            catch(Exception e)
+            {
+                e.LogWarning();
+            }
+        }
+        return removed;
     }
 }

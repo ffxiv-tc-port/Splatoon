@@ -16,15 +16,26 @@ internal static class LayoutDrawSelector
             scroll();
             return;
         }
-        if(CGui.ActiveExpansion != null && layout.DetermineExpansion() != CGui.ActiveExpansion.Value)
+        if(P.ConfigGui.FilteredTerritory == 0)
         {
-            scroll();
-            return;
+            if(CGui.ActiveExpansion != null && layout.DetermineExpansion() != CGui.ActiveExpansion.Value)
+            {
+                scroll();
+                return;
+            }
+            if(CGui.ActiveContentCategory != null && layout.DetermineContentCategory() != CGui.ActiveContentCategory.Value)
+            {
+                scroll();
+                return;
+            }
         }
-        if(CGui.ActiveContentCategory != null && layout.DetermineContentCategory() != CGui.ActiveContentCategory.Value)
+        else
         {
-            scroll();
-            return;
+            if(!layout.ZoneLockH.Contains((ushort)P.ConfigGui.FilteredTerritory) && layout.ZoneLockH.Count > 0)
+            {
+                scroll();
+                return;
+            }
         }
         void scroll()
         {
@@ -106,7 +117,7 @@ internal static class LayoutDrawSelector
             if(ImGui.BeginPopup("LayoutContext"))
             {
                 ImGuiEx.Text($"Layout ??".Loc(layout.GetName()));
-                if(ImGui.Selectable("Archive layout".Loc()))
+                if(P.Archive != null && ImGui.Selectable("Archive layout".Loc()))
                 {
                     P.Archive.LayoutsL.Add(layout.JSONClone());
                     P.SaveArchive();
@@ -131,7 +142,7 @@ internal static class LayoutDrawSelector
                 var curpos = ImGui.GetCursorScreenPos();
                 var contRegion = ImGui.GetContentRegionAvail().X;
                 var cond = layout.Enabled && e.Enabled && e.Conditional;
-                if(ImGui.Selectable($"{(cond && e.IsVisible() == !e.ConditionalInvert ? "↓" : null)}{(cond && layout.ConditionalAnd && e.IsVisible() == e.ConditionalInvert ? "×" : null)}{(cond && e.ConditionalReset ? "§" : null)}{e.GetName()}", CurrentElement == e))
+                if(ImGui.Selectable($"{(cond && e.IsVisible() == !e.ConditionalInvert ? "↓" : null)}{(cond && layout.ConditionalAnd && e.IsVisible() == e.ConditionalInvert ? "×" : null)}{(cond && e.ConditionalReset ? "§" : null)}{(e.IsCapturing? "©" : "")}{(e.Nodraw? "Ø" : "")}{e.GetName()}", CurrentElement == e))
                 {
                     if(CurrentElement == e)
                     {
@@ -200,7 +211,7 @@ internal static class LayoutDrawSelector
                 {
                     try
                     {
-                        layout.GetElementsWithSubconfiguration().Add(JsonConvert.DeserializeObject<Element>(ImGui.GetClipboardText()));
+                        layout.GetElementsWithSubconfiguration().Add(JsonConvert.DeserializeObject<Element>(ImGui.GetClipboardText()).PrepareImportedElement());
                     }
                     catch(Exception e)
                     {

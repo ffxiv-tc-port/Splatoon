@@ -12,7 +12,8 @@ namespace Splatoon.SplatoonScripting;
 
 internal class Compiler
 {
-    internal static Assembly Load(byte[] assembly, byte[] pdb)
+    /// <param name="quiet">快取載入失敗會自動重編，只記 log、不印到聊天欄。</param>
+    internal static Assembly Load(byte[] assembly, byte[] pdb, bool quiet = false)
     {
         PluginLog.Debug($"Beginning assembly load");
         if(DalamudReflector.TryGetLocalPlugin(out var instance, out var context, out var type))
@@ -26,7 +27,8 @@ internal class Compiler
             }
             catch(Exception e)
             {
-                e.LogDuo();
+                if(quiet) e.LogWarning();
+                else e.LogDuo();
             }
         }
         return null;
@@ -58,10 +60,7 @@ internal class Compiler
             {
                 PluginLog.Warning($"{diagnostic.Id}: {diagnostic.GetMessage()}");
             }
-            Svc.Framework.RunOnFrameworkThread(() =>
-            {
-                P.ScriptUpdateWindow.FailedScripts_Add(path);
-            }).Wait();
+            ScriptingProcessor.ReportFailedScript(path).Wait();
 
             return null;
         }

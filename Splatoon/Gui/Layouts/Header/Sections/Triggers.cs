@@ -2,6 +2,7 @@
 using ECommons.LanguageHelpers;
 using Newtonsoft.Json;
 using Splatoon.Utility;
+using TcUiKit;
 
 namespace Splatoon.ConfigGui.CGuiLayouts.LayoutDrawHeader.Subcommands;
 
@@ -15,6 +16,14 @@ internal static class Triggers
             {
                 var trigger = layout.Triggers[n];
                 ImGui.PushID(trigger.GUID);
+                ImGui.PushStyleColor(ImGuiCol.Text, trigger.UserDisabled ? EColor.RedBright : EColor.GreenBright);
+                ImGui.PushFont(UiBuilder.IconFont);
+                // 我方 ECommons pin 無 noColor 參數(上游 3aeec9a),等價改寫為無色 toggle 按鈕
+                if(ImGui.Button((trigger.UserDisabled ? FontAwesomeIcon.Times : FontAwesomeIcon.Check).ToIconString())) trigger.UserDisabled = !trigger.UserDisabled;
+                ImGui.PopFont();
+                ImGui.PopStyleColor();
+                if(TcUi.Hovered()) TcUi.Tooltip($"This trigger is {(trigger.UserDisabled ? "disabled" : "enabled")}");
+                ImGui.SameLine();
                 if(ImGuiEx.IconButton(FontAwesomeIcon.Trash, enabled: ImGuiEx.Ctrl))
                 {
                     new TickScheduler(() => layout.Triggers.Remove(trigger));
@@ -46,7 +55,7 @@ internal static class Triggers
                 {
                     ImGuiEx.TextV("Time: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(50f);
+                    ImGui.SetNextItemWidth(50f.Scale());
                     ImGui.DragFloat("##triggertime1", ref trigger.TimeBegin, 0.1f, 0, 3599, "%.1f");
                     ImGui.SameLine();
                     ImGuiEx.Text(DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.TimeBegin * 1000)).ToString("mm:ss.f"));
@@ -60,7 +69,7 @@ internal static class Triggers
                     {
                         var col = trigger.IsRegex;
                         if(col) ImGui.PushStyleColor(ImGuiCol.Text, ImGuiColors.DalamudRed);
-                        ImGui.Checkbox("Regex", ref trigger.IsRegex);
+                        ImGui.Checkbox("Regex".Loc(), ref trigger.IsRegex);
                         if(col) ImGui.PopStyleColor();
                     });
                     //ImGui.InputTextWithHint("##textinput1", "Case-insensitive message", ref trigger.Match, 1000);
@@ -69,7 +78,7 @@ internal static class Triggers
                     ImGui.Checkbox($"Only fire once until reset", ref trigger.FireOnce);
                     ImGuiEx.TextV("Delay: ".Loc());
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(50f);
+                    ImGui.SetNextItemWidth(50f.Scale());
                     ImGui.DragFloat("##triggertime1", ref trigger.MatchDelay, 0.1f, 0, 3599, "%.1f");
                     ImGui.SameLine();
                     ImGuiEx.Text(DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.MatchDelay * 1000)).ToString("mm:ss.f"));
@@ -79,7 +88,7 @@ internal static class Triggers
                 ImGui.SameLine();
                 ImGuiEx.TextV("Duration: ".Loc());
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(50f);
+                ImGui.SetNextItemWidth(50f.Scale());
                 ImGui.DragFloat("##triggertime2", ref trigger.Duration, 0.1f, 0, 3599, "%.1f");
                 ImGui.SameLine();
                 ImGuiEx.Text(trigger.Duration == 0 ? "Infinite".Loc() : DateTimeOffset.FromUnixTimeMilliseconds((long)(trigger.Duration * 1000)).ToString("mm:ss.f"));
