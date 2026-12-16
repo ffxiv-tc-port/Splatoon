@@ -146,6 +146,7 @@ public class InternalData
     public void ReloadOverrides()
     {
         Overrides = EzConfig.LoadConfiguration<OverrideData>($"{OverridesPath}", false);
+        Overrides.Elements ??= [];
         foreach(var e in Overrides.Elements.Values) e?.FillNullCollections();
     }
 

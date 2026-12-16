@@ -156,6 +156,7 @@ public unsafe class Splatoon : IDalamudPlugin
         EzConfig.Migrate<Configuration>();
         Config = EzConfig.Init<Configuration>() ?? new();
         // 設定檔裡明寫的 null 集合在讀入時補一次，之後的每幀處理與匯出都不必再判。
+        Config.LayoutsL ??= [];
         foreach(var l in Config.LayoutsL) l?.FillNullCollections();
         Config.Initialize(this);
         ChatMessageQueue = new Queue<string>();
@@ -231,8 +232,10 @@ public unsafe class Splatoon : IDalamudPlugin
         // 失敗時 Archive 留 null：封存功能停用，且絕不拿空白封存蓋掉使用者讀不進來的檔。
         LoadStep("封存（Archive.json）", () =>
         {
-            Archive = EzConfig.LoadConfiguration<Archive>("Archive.json");
-            foreach(var l in Archive.LayoutsL) l?.FillNullCollections();
+            var archive = EzConfig.LoadConfiguration<Archive>("Archive.json");
+            archive.LayoutsL ??= [];
+            foreach(var l in archive.LayoutsL) l?.FillNullCollections();
+            Archive = archive;
         });
         LoadStep("ActorControl 偵測", () => ActorControlProcessor = new ActorControlProcessor());
         LoadStep("狀態效果偵測", () => BuffEffectProcessor = new());
